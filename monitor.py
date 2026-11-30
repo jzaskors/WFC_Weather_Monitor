@@ -573,6 +573,21 @@ def spread_note(readings: list) -> Optional[str]:
             f"Check that the low one is working and in clear air.")
 
 
+def station_rows(readings: list, skipped: list) -> list:
+    """Every station as data, for the status card: what it read, or why not."""
+    r1 = lambda v: None if v is None else round(v, 1)
+    rows = []
+    for src, o in readings:
+        rows.append({"id": src.id, "label": src.label, "ok": True, "weight": station_weight(src),
+                     "harbor": bool(src.params.get("harbor")), "wind_kn": r1(o.wind_kn),
+                     "gust_kn": r1(o.gust_kn), "dir_deg": None if o.dir_deg is None else round(o.dir_deg),
+                     "dir_compass": compass(o.dir_deg), "age_min": round(o.age_min),
+                     "exposure_offset_kn": o.exposure_offset_kn or 0})
+    for label, why, w, sid in skipped:
+        rows.append({"id": sid, "label": label, "ok": False, "weight": w, "why": str(why)[:160]})
+    return rows
+
+
 def reading_lines(readings: list, skipped: list) -> list:
     """One plain line per station, with its weight, for the foot of an alert."""
     out = []
@@ -1123,6 +1138,13 @@ def gather(st: dict, now) -> tuple:
            "station_lines": reading_lines(readings, skipped),
            "fleet_rows": [staff_row(f["label"], f["level"], f["reason"]) for f in snap["fleet"]]}
     ctx["outlook_lines"] = outlook_lines(st, fc, obs, snap, now)
+    # Extra detail for the status card (status.json / the STATUS_JSON log line).
+    snap["stations"] = station_rows(readings, skipped)
+    snap["outlook"] = list(ctx["outlook_lines"])
+    snap["limits"] = {a.id: {"wind_halt": a.limits.wind_stop, "gust_halt": a.limits.gust_stop,
+                             "wind_resume": a.limits.wind_caution, "gust_resume": a.limits.gust_caution,
+                             "offshore_halt": a.limits.offshore_stop}
+                      for a in SITE.activities}
     log(f"Primary model: {fc['source']} | {ctx['agreement_line']}")
     log(ctx["obs_line"])
     if lightning_line:
@@ -1250,6 +1272,7 @@ def run() -> dict:
         return {"open": False, "sent": [], "degraded": []}
 
     fc, obs, nws, cond, lightning, snap, gaps, ctx, graphic = gather(st, now)
+    on_file = {k: dict(v) for k, v in st["activities"].items()}     # the calls before this run
 
     if TWO_STATE and not st.get("headsup_on") and manager_recipients():
         # Sent once, the first run that finds MANAGER_TO: proof the heads-up can reach the manager.
@@ -1295,6 +1318,18 @@ def run() -> dict:
     down = update_health(st, {"forecast": fc["primary"] is not None,
                               "observation": obs is not None, "nws": nws["ok"]}, ts)
     save_state(st)
+    # Where the monitor itself stands. A dry run changes nothing, so it reports
+    # the calls on file (what staff were last told) beside what it reads now.
+    snap["monitor"] = {
+        "dry_run": DRY_RUN, "two_state": TWO_STATE, "clear_confirm_runs": SITE.clear_confirm_runs,
+        "sent_this_run": [{"activity": a, "action": act, "level": lvl} for a, act, lvl in sent],
+        "activities": [{"id": a["id"], "label": a["label"], "reads_now": a["level"],
+                        "on_file_before": on_file[a["id"]]["level"],
+                        "on_file": (on_file if DRY_RUN else st["activities"])[a["id"]]["level"],
+                        "below_runs": (on_file if DRY_RUN else st["activities"])[a["id"]].get("below_runs", 0),
+                        "reasons": a["headline_reasons"]}
+                       for a in snap["activities"]]}
+    log("STATUS_JSON " + json.dumps(snap, separators=(",", ":")))
     try:
         STATUS_FILE.write_text(json.dumps(snap, indent=2) + "\n")
     except Exception as e:

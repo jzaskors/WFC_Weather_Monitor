@@ -116,6 +116,20 @@ Go to the **Actions** tab, pick a workflow on the left, then **Run workflow**.
 
 ---
 
+## The status card
+
+One picture of the whole system at a moment: what every station and forecast model reads, the weighted blend the monitor uses, lightning, NWS alerts, the outlook, and whether each activity is at HALT or CLEAR.
+
+Every run of the monitor prints a line starting `STATUS_JSON` to its log, and `status_card.py` draws the card from it:
+
+```
+python status_card.py run.log card.png
+```
+
+Between 7 AM and 8 PM the newest **WFC Weather Monitor** log is at most 10 minutes old. At any hour, **Monitor dry run** does the same checks on live data, sends nothing and changes nothing, and prints the same line. Because the logs are kept, a card can also be drawn for any past run.
+
+---
+
 ## Secrets
 
 **Settings → Secrets and variables → Actions.**
@@ -148,6 +162,7 @@ Edit with the pencil, or upload the whole file. Do not paste from the file previ
 |---|---|
 | `monitor.py` | The 10-minute check: gathers readings, makes the calls, sends the emails |
 | `outlook.py` | The trend outlook |
+| `status_card.py` | Draws the status card from a run's log |
 | `briefing.py` | The storm briefing |
 | `tempest.py`, `wunderground.py`, `sagamore.py` | Station readers |
 | `render_conditions.py` | Draws the wind compass graphic |
