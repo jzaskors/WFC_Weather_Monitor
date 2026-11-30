@@ -56,8 +56,9 @@ def reading_text(wind, gust, compass, extra="") -> str:
 def activity_state(a: dict, need: int) -> tuple:
     """(word, color, detail) for one activity's standing."""
     held, now = a["on_file"] == "STOP", a["reads_now"]
+    short = list(dict.fromkeys(r.split(" — ")[0] for r in a["reasons"]))    # forecast and measured can repeat
     if held and now == "STOP":
-        return "HALT", RED, "; ".join(r.split(" — ")[0] for r in a["reasons"][:3])
+        return "HALT", RED, "; ".join(short[:3])
     if held and now == "CAUTION":
         return "HALT", RED, "Under the HALT line but not yet below the resume line. Holding."
     if held:
@@ -65,7 +66,7 @@ def activity_state(a: dict, need: int) -> tuple:
     if now == "STOP":
         return "CLEAR", AMBER, "On file as CLEAR, but this reading is over the HALT line."
     if now == "CAUTION":
-        return "CLEAR", AMBER, "Nearing HALT: " + "; ".join(r.split(" — ")[0] for r in a["reasons"][:2])
+        return "CLEAR", AMBER, "Nearing HALT: " + "; ".join(short[:2])
     return "CLEAR", GREEN, "All readings under the lines."
 
 
