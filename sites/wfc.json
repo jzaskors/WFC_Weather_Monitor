@@ -9,6 +9,18 @@
   "operating_hours": { "open": 7, "close": 20 },
   "two_state_note": "Staff are told only HALT or CLEAR. In every limits block below, *_stop is the HALT line and *_caution is the hidden RESUME line: a HALT ends only after every reading has been below the resume line for clear_confirm_runs runs in a row (10 minutes each). When wind climbs from below into the zone between the two, a heads-up goes to the manager only (the MANAGER_TO secret), at most once per headsup_gap_min for each activity.",
   "two_state": true,
+  "outlook": {
+    "enabled": true,
+    "hours": 6,
+    "wind_stations": ["wfc_tempest", "sagamore_wu"],
+    "pressure_stations": ["sagamore_wu", "wfc_tempest"],
+    "trend_wind_kn": 3,
+    "trend_gust_kn": 5,
+    "shift_deg": 30,
+    "pressure_change_mb": 1.0,
+    "pressure_fast_mb": 3.5,
+    "bias_max_kn": 8
+  },
   "headsup_gap_min": 120,
   "alert_on_caution": false,
   "clear_confirm_runs": 3,
