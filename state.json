@@ -2,10 +2,12 @@
   "version": 2,
   "lightning": null,
   "briefing": {
-    "slot": "2026-11-30-06",
+    "slot": "2026-11-30-15",
     "try_slot": null,
     "tries": 0,
-    "sent": null
+    "sent": null,
+    "nws_ack": [],
+    "nws_tries": 0
   },
   "headsup": {},
   "headsup_on": true,
