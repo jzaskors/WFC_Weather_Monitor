@@ -144,6 +144,50 @@ def fetch_wu(station: str, session: Optional[requests.Session] = None) -> dict:
     return parse_wu(fetch_raw(station, session))
 
 
+HISTORY_ENDPOINT = "https://api.weather.com/v2/pws/observations/all/1day"
+INHG_TO_MB = 33.8639
+
+
+def fetch_history(station: str, session: Optional[requests.Session] = None) -> list:
+    """Today's record for one station (a row about every 5 minutes), for the
+    trend outlook: [{"epoch", "wind_kn", "gust_kn", "dir", "pressure_mb"}, ...]
+    oldest first. Raises WUUnavailable on any failure."""
+    http = session or requests
+    params = {"stationId": str(station).strip().upper(), "format": "json", "units": "e",
+              "numericPrecision": "decimal", "apiKey": _key()}
+    try:
+        r = http.get(HISTORY_ENDPOINT, params=params, timeout=REQUEST_TIMEOUT_SECONDS,
+                     headers={"Accept": "application/json"})
+    except requests.RequestException as exc:
+        raise WUUnavailable(f"history request failed ({type(exc).__name__})") from None
+    if r.status_code == 204 or not r.content:
+        raise WUUnavailable("no history for this station today")
+    if r.status_code >= 400:
+        raise WUUnavailable(f"history HTTP {r.status_code}")
+    try:
+        rows = (r.json() or {}).get("observations") or []
+    except ValueError:
+        raise WUUnavailable("history response was not JSON") from None
+    out = []
+    for o in rows:
+        if not isinstance(o, dict) or o.get("qcStatus") == 0:
+            continue
+        imp = o.get("imperial") or {}
+        ep, wind = _num(o.get("epoch")), _num(imp.get("windspeedAvg"))
+        if ep is None or wind is None:
+            continue
+        gust = _num(imp.get("windgustHigh"))
+        hi, lo = _num(imp.get("pressureMax")), _num(imp.get("pressureMin"))
+        inhg = (hi + lo) / 2 if hi is not None and lo is not None else hi if hi is not None else lo
+        out.append({"epoch": ep, "wind_kn": wind * MPH_TO_KN,
+                    "gust_kn": None if gust is None else gust * MPH_TO_KN,
+                    "dir": _num(o.get("winddirAvg")),
+                    "pressure_mb": None if inhg is None else inhg * INHG_TO_MB})
+    if not out:
+        raise WUUnavailable("history came back empty")
+    return sorted(out, key=lambda x: x["epoch"])
+
+
 NEAR_ENDPOINT = "https://api.weather.com/v3/location/near"
 
 

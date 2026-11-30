@@ -58,7 +58,7 @@ import smtplib
 import sys
 import time
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -71,7 +71,7 @@ import requests
 
 from wxcore import (Conditions, Observation, LEVEL_WORD, ORDER, advance, assess,
                     in_operating_hours, load_site)
-from wxcore.engine import Lightning, lightning_active
+from wxcore.engine import Lightning, lightning_active, wind_findings
 
 ROOT = Path(__file__).resolve().parent
 SITE = load_site(os.environ.get("SITE_FILE") or ROOT / "sites" / "wfc.json")
@@ -125,6 +125,14 @@ except Exception as _e:
     print(f"!!! tempest module unavailable ({_e}); Tempest stations will be skipped. "
           f"The file must be named lowercase 'tempest.py'.")
     fetch_tempest, fetch_lightning, TempestUnavailable = None, None, Exception
+
+# Trend outlook (outlook.py, same folder). Optional: without it the emails
+# simply carry no outlook section.
+try:
+    import outlook
+except Exception as _e:
+    print(f"!!! outlook module unavailable ({_e}); emails will carry no trend outlook.")
+    outlook = None
 
 # Weather Underground station fetcher (wunderground.py, same folder, lowercase name).
 try:
@@ -802,6 +810,10 @@ DISCLAIMER = ("Forecast and observation based. Confirm lightning by eye and ear 
               "the 30-30 rule. This assists the call; it does not make it.")
 
 
+OUTLOOK_TITLE = "Outlook, next few hours"
+OUTLOOK_NOTE = "A guide only. The call changes when the stations say so, not before."
+
+
 def build_message(lead, reasons, ctx, has_image, reasons_title="Reasons"):
     """(text_body, html_body) for an alert or all-clear."""
     details = [f"Forecast: {ctx['cond_line']}", ctx["obs_line"],
@@ -820,6 +832,9 @@ def build_message(lead, reasons, ctx, has_image, reasons_title="Reasons"):
         text += f"\n\n{reasons_title}:\n" + "\n".join(f"  • {r}" for r in reasons)
     if ctx["fleet_rows"]:
         text += "\n\nFleet:\n" + fleet_table_text(ctx["fleet_rows"])
+    outlook_rows = ctx.get("outlook_lines") or []
+    if outlook_rows:
+        text += f"\n\n{OUTLOOK_TITLE}:\n" + "\n".join(f"  • {r}" for r in outlook_rows) + f"\n  {OUTLOOK_NOTE}"
     if ctx["gaps"]:
         text += "\n\nData gaps:\n" + "\n".join(f"  ! {g}" for g in ctx["gaps"])
     text += "\n\n" + "\n".join(details) + "\n\n" + DISCLAIMER
@@ -835,6 +850,13 @@ def build_message(lead, reasons, ctx, has_image, reasons_title="Reasons"):
                  'border-radius:6px;margin:6px 0 2px">')
     if ctx["fleet_rows"]:
         h.append(fleet_table_html(ctx["fleet_rows"]))
+    if outlook_rows:
+        h.append('<div style="margin:12px 0 4px;padding:8px 12px;background:#eef4fb;'
+                 'border-left:4px solid #2b6cb0;font-size:14px">'
+                 f'<b>{esc(OUTLOOK_TITLE)}</b>'
+                 '<ul style="margin:6px 0 6px;padding-left:18px">' +
+                 "".join(f"<li>{esc(r)}</li>" for r in outlook_rows) + "</ul>"
+                 f'<span style="font-size:12px;color:#555">{esc(OUTLOOK_NOTE)}</span></div>')
     if ctx["gaps"]:
         h.append('<p style="margin:12px 0 4px;padding:8px 10px;background:#fff4e5;'
                  'border-left:4px solid #b87400;font-size:13px"><b>Data gaps:</b><br>' +
@@ -970,6 +992,105 @@ def ping_healthcheck(fail: bool, summary: str):
 # ============================================================================
 # Main
 # ============================================================================
+# --- Trend outlook ----------------------------------------------------------
+# Extra lines for the emails: which way the wind and pressure are heading and
+# what the next few hours look like against the HALT lines. Advisory only.
+# Nothing here feeds a call, and any failure just leaves the lines out.
+HOURLY_FIELDS = "wind_speed_10m,wind_gusts_10m,wind_direction_10m"
+OUTLOOK_MIN_BUDGET_S = 45       # skip the outlook rather than squeeze the real checks
+WIND_CODES = ("wind", "gust", "offshore_wind")
+SAFE_ERRORS = ("SourceError", "TempestUnavailable", "WUUnavailable")   # messages written by us, no URLs
+
+
+def _station_history(src) -> list:
+    """Recent readings for one station, or raises. Only station types that
+    keep a history are supported."""
+    if src.type == "tempest":
+        from tempest import fetch_history
+        if not src.params.get("device_id"):
+            raise SourceError("no device_id in the site file")
+        return fetch_history(src.params["device_id"], auth=src.params.get("auth", "token"), session=HTTP)
+    if src.type == "wunderground":
+        from wunderground import fetch_history
+        return fetch_history(src.params.get("station"), session=HTTP)
+    raise SourceError(f"{src.type} stations keep no history the outlook can read")
+
+
+def outlook_lines(st: dict, fc: dict, obs, snap: dict, now) -> list:
+    """The trend outlook as plain lines. Never raises; [] when switched off
+    or when nothing could be worked out."""
+    if outlook is None:
+        return []
+    try:
+        cfg = outlook.settings(RAW_SITE)
+        if not cfg.get("enabled"):
+            return []
+        if budget_left() < OUTLOOK_MIN_BUDGET_S:
+            log("outlook skipped: this run is short on time")
+            return []
+        now_epoch = now.timestamp()
+        by_id = {s.id: s for s in SITE.observation_sources}
+        short = lambda src: src.label.split(" (")[0]      # "WFC dock (Tempest)" -> "WFC dock"
+        history = {}
+        for sid in dict.fromkeys(list(cfg["wind_stations"]) + list(cfg["pressure_stations"])):
+            src = by_id.get(sid)
+            if src is None:
+                continue
+            try:
+                history[sid] = _station_history(src)
+            except Exception as e:
+                # type name only for unexpected errors: the text could hold a URL with a key in it
+                why = str(e) if type(e).__name__ in SAFE_ERRORS else type(e).__name__
+                log(f"outlook: no history from {src.label} ({why})")
+
+        wind = outlook.wind_trend([(short(by_id[sid]), station_weight(by_id[sid]), history[sid])
+                                   for sid in cfg["wind_stations"] if sid in history], now_epoch, cfg)
+        pressure, pressure_station = None, None
+        for sid in cfg["pressure_stations"]:
+            if sid in history:
+                pressure = outlook.pressure_trend(history[sid], now_epoch, cfg)
+                if pressure is not None:
+                    pressure_station = short(by_id[sid])
+                    break
+
+        forecast_lines, basis = [], None
+        model = next((m for m in SITE.forecast_models if m.label == fc.get("source")), None)
+        if model is not None and fc.get("primary"):
+            try:
+                params = {"latitude": SITE.lat, "longitude": SITE.lon, "hourly": HOURLY_FIELDS,
+                          "wind_speed_unit": "kn", "timezone": SITE.timezone, "forecast_days": 2,
+                          "models": model.open_meteo_id}
+                close_at = None
+                if in_operating_hours(SITE, now.hour):       # during the day, stop at closing time
+                    close_at = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=SITE.close_hour)
+                hours = outlook.parse_hourly(http_json(OPEN_METEO, params=params), now, int(cfg["hours"]), close_at)
+                acts = []
+                for a in snap["activities"]:
+                    stored = (st.get("activities") or {}).get(a["id"], {}).get("level")
+                    acts.append({"label": a["label"], "unit": a["id"],
+                                 "halted": a["level"] == "STOP" or stored == "STOP",
+                                 "wind_halt_now": any(f["level"] == "STOP" and f["code"] in WIND_CODES
+                                                      for f in a["findings"])})
+
+                def level_for(unit, w, g, d):
+                    return wind_findings(SITE.activity(unit).limits, w, g, d, SITE).level
+                forecast_lines, basis = outlook.forecast_part(
+                    hours=hours, obs_wind=None if obs is None else obs.wind_kn,
+                    obs_gust=None if obs is None else obs.gust_kn,
+                    model_wind=fc["primary"].get("wind"), model_gust=fc["primary"].get("gust"),
+                    model_label=model.name, activities=acts, level_for=level_for, cfg=cfg)
+            except Exception as e:
+                why = str(e) if isinstance(e, SourceError) else type(e).__name__
+                log(f"outlook: no hourly forecast ({why})")
+
+        return outlook.build_lines(now=now, cfg=cfg, wind=wind, pressure=pressure,
+                                   pressure_station=pressure_station, forecast_lines=forecast_lines,
+                                   basis=basis, is_offshore=SITE.is_offshore)
+    except Exception as e:
+        log(f"outlook failed (ignored): {type(e).__name__}")
+        return []
+
+
 def gather(st: dict, now) -> tuple:
     """Fetch everything and make the calls for this moment. Shared by the
     monitor run and the conditions report so the two can never disagree.
@@ -1001,12 +1122,15 @@ def gather(st: dict, now) -> tuple:
            "nws_names": nws["names"], "gaps": gaps, "lightning_line": lightning_line,
            "station_lines": reading_lines(readings, skipped),
            "fleet_rows": [staff_row(f["label"], f["level"], f["reason"]) for f in snap["fleet"]]}
+    ctx["outlook_lines"] = outlook_lines(st, fc, obs, snap, now)
     log(f"Primary model: {fc['source']} | {ctx['agreement_line']}")
     log(ctx["obs_line"])
     if lightning_line:
         log(lightning_line)
     if lightning_active(lightning, SITE):
         log(f"!!! LIGHTNING HALT: {lightning.distance_mi:.1f} mi, {lightning.minutes_ago:.0f} min ago")
+    for line in ctx["outlook_lines"]:
+        log(f"OUTLOOK: {line}")
     for g in gaps:
         log(f"DATA GAP: {g}")
 

@@ -325,6 +325,44 @@ def fetch_lightning(station_id, auth: str = "token", device_id=None, window_min:
             "minute_history": minute_history}
 
 
+def fetch_history(device_id, auth: str = "token", minutes: float = 200,
+                  session: Optional[requests.Session] = None,
+                  now: Optional[float] = None) -> list:
+    """The sensor's minute-by-minute record for the last `minutes`, for the
+    trend outlook: [{"epoch", "wind_kn", "gust_kn", "dir", "pressure_mb"}, ...]
+    oldest first. pressure_mb is the raw station pressure; only its change is
+    used. Raises TempestUnavailable on any failure."""
+    now = time.time() if now is None else now
+    http = session or requests
+    try:
+        r = http.get(f"{DEVICE_OBS}{int(device_id)}",
+                     params=dict(_auth_params(auth), time_start=int(now - minutes * 60), time_end=int(now)),
+                     timeout=REQUEST_TIMEOUT_SECONDS)
+    except requests.RequestException as exc:
+        # never echo the exception text: it can contain the URL with the token in it
+        raise TempestUnavailable(f"history request failed ({type(exc).__name__})") from None
+    if r.status_code >= 400:
+        raise TempestUnavailable(f"history HTTP {r.status_code}")
+    try:
+        obs = r.json().get("obs") or []
+    except ValueError:
+        raise TempestUnavailable("history response was not JSON") from None
+    out = []
+    for row in obs:
+        if not isinstance(row, list) or len(row) < 7:
+            continue
+        ep, wind = _num(row[0]), _num(row[2])
+        if ep is None or wind is None:
+            continue
+        gust, d = _num(row[3]), _num(row[4])
+        out.append({"epoch": ep, "wind_kn": wind * MS_TO_KN,
+                    "gust_kn": None if gust is None else gust * MS_TO_KN,
+                    "dir": d, "pressure_mb": _num(row[6])})
+    if not out:
+        raise TempestUnavailable("history came back empty")
+    return sorted(out, key=lambda x: x["epoch"])
+
+
 def account_report(token: str) -> None:
     """Diagnostic: every station and device on the token's account, with each
     device's latest reading. Shows whether the sensor moved to a new station ID."""
