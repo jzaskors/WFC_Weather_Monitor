@@ -3,8 +3,20 @@
 WFC West Harbor weather monitor.
 
 Checks live conditions every ~10 minutes and emails (and texts, if Twilio is
-set up) when paddle rentals or sailing programs should HALT or use CAUTION,
-and again when they clear.
+set up) when paddle rentals or sailing programs should HALT, and again when
+they clear.
+
+Two states only ("two_state": true in the site file)
+  Staff are only ever told HALT or CLEAR. There is no CAUTION for them to
+  judge. Each activity has two numbers per measure in the site file:
+    *_stop     the HALT line. Reaching it halts at once.
+    *_caution  the RESUME line, never shown to staff. A HALT holds until
+               every reading has been below it for clear_confirm_runs runs
+               in a row. The gap between the two stops a wind hovering at the
+               line from sending HALT, CLEAR, HALT all day.
+  When wind climbs from below into the zone between the two lines, a
+  heads-up goes to the manager only (the MANAGER_TO secret): never to the
+  staff list, never by text, and at most once per headsup_gap_min.
 
 How it decides
   The rules live in wxcore/ and the WFC settings live in sites/wfc.json:
@@ -64,6 +76,17 @@ from wxcore.engine import Lightning, lightning_active
 ROOT = Path(__file__).resolve().parent
 SITE = load_site(os.environ.get("SITE_FILE") or ROOT / "sites" / "wfc.json")
 TZ = ZoneInfo(SITE.timezone)
+try:
+    RAW_SITE = json.loads(Path(os.environ.get("SITE_FILE") or ROOT / "sites" / "wfc.json").read_text())
+except Exception:
+    RAW_SITE = {}
+# Two states: staff see only HALT and CLEAR; the caution numbers become the
+# hidden resume line. See the note at the top of this file.
+TWO_STATE = RAW_SITE.get("two_state") is True
+try:
+    HEADSUP_GAP_MIN = float(RAW_SITE.get("headsup_gap_min", 120))
+except (TypeError, ValueError):
+    HEADSUP_GAP_MIN = 120.0
 STATE_FILE = ROOT / "state.json"
 STATUS_FILE = ROOT / "status.json"
 STATE_VERSION = 2
@@ -829,7 +852,8 @@ def build_message(lead, reasons, ctx, has_image, reasons_title="Reasons"):
 def blank_state():
     # "briefing" belongs to briefing.py (the storm briefing); it is carried
     # through untouched so the two programs can share one state file.
-    return {"version": STATE_VERSION, "lightning": None, "briefing": {},
+    return {"version": STATE_VERSION, "lightning": None, "briefing": {}, "headsup": {},
+            "headsup_on": False,
             "activities": {a.id: {"level": "GO", "below_runs": 0, "below_peak": "GO"}
                            for a in SITE.activities},
             "health": {"forecast": 0, "observation": 0, "nws": 0, "degraded_notified": False}}
@@ -863,6 +887,11 @@ def load_state():
                     "below_peak": rec["below_peak"] if rec.get("below_peak") in ORDER else "GO"}
         if isinstance(raw.get("briefing"), dict):
             st["briefing"] = raw["briefing"]
+        st["headsup_on"] = raw.get("headsup_on") is True
+        hu = raw.get("headsup")
+        for aid, when in (hu.items() if isinstance(hu, dict) else ()):
+            if aid in st["activities"] and isinstance(when, (int, float)) and not isinstance(when, bool):
+                st["headsup"][aid] = float(when)
         lt = raw.get("lightning")
         if (isinstance(lt, dict) and isinstance(lt.get("station"), str)
                 and all(isinstance(lt.get(k), (int, float)) and not isinstance(lt.get(k), bool)
@@ -971,7 +1000,7 @@ def gather(st: dict, now) -> tuple:
            "source": fc["source"], "agreement_line": agreement_line(fc["agreement"]),
            "nws_names": nws["names"], "gaps": gaps, "lightning_line": lightning_line,
            "station_lines": reading_lines(readings, skipped),
-           "fleet_rows": [(f["label"], f["level"], f["reason"]) for f in snap["fleet"]]}
+           "fleet_rows": [staff_row(f["label"], f["level"], f["reason"]) for f in snap["fleet"]]}
     log(f"Primary model: {fc['source']} | {ctx['agreement_line']}")
     log(ctx["obs_line"])
     if lightning_line:
@@ -998,6 +1027,90 @@ def gather(st: dict, now) -> tuple:
     return fc, obs, nws, cond, lightning, snap, gaps, ctx, graphic
 
 
+def staff_row(label, level, reason) -> tuple:
+    """A fleet-panel row as staff may see it: under two states a craft inside
+    the resume zone is simply GO."""
+    if TWO_STATE and level == "CAUTION":
+        return (label, "GO", "")
+    return (label, level, reason)
+
+
+def staff_word(computed: str, stored: str) -> str:
+    """The call in words for a report, given this run's level and the call on file."""
+    if not TWO_STATE:
+        return LEVEL_WORD[computed]
+    if computed == "STOP":
+        return "HALT"
+    if stored == "STOP":
+        return "HALT still in force (waiting for the wind to stay below the resume line)"
+    if computed == "CAUTION":
+        return "GO (above the resume line and nearing HALT)"
+    return "GO"
+
+
+def step(rec: dict, computed: str, can_step_down: bool) -> tuple:
+    """advance(), plus the two-state rule: inside the resume zone a HALT just
+    holds. It is under the HALT line but not yet under the resume line, so it
+    neither clears nor counts toward clearing."""
+    if TWO_STATE and rec.get("level") == "STOP" and computed == "CAUTION":
+        return {"level": "STOP", "below_runs": 0, "below_peak": "GO"}, None
+    return advance(rec, computed, SITE, can_step_down=can_step_down)
+
+
+def halt_lines(act_id: str) -> str:
+    lim = SITE.activity(act_id).limits
+    text = f"HALT is at {lim.wind_stop:g} kn sustained or {lim.gust_stop:g} kn gusts"
+    if lim.has_offshore:
+        text += f", or {lim.offshore_stop:g} kn when the wind is offshore"
+    return text
+
+
+def manager_recipients() -> list:
+    return _recipients("MANAGER_TO")
+
+
+def send_manager(subject, text, html, png):
+    """Email the manager list only. Never a text, never the staff list.
+    True sent, False failed, None not set up."""
+    to = manager_recipients()
+    if not to:
+        log("Manager heads-up not sent: the MANAGER_TO secret is not set.")
+        return None
+    if DRY_RUN:
+        log(f"[DRY RUN] would send to the manager only: {subject}\n{text}\n[DRY RUN] end of message")
+        return True
+    keep = os.environ.get("EMAIL_TO")
+    os.environ["EMAIL_TO"] = ",".join(to)
+    try:
+        return send_email(subject, text, html, png)
+    finally:
+        if keep is None:
+            os.environ.pop("EMAIL_TO", None)
+        else:
+            os.environ["EMAIL_TO"] = keep
+
+
+def manager_headsup(act, ctx, ts, graphic, st, now_epoch) -> None:
+    """Wind has climbed into the zone between the resume line and the HALT
+    line. Tell the manager; staff are told nothing. Never raises."""
+    try:
+        last = (st.get("headsup") or {}).get(act["id"], 0)
+        if now_epoch - last < HEADSUP_GAP_MIN * 60:
+            log(f"{act['label']}: heads-up already sent {round((now_epoch - last) / 60)} min ago; not repeated")
+            return
+        label, tag = act["label"], SITE.short_name
+        subject = f"🔔 {tag} manager heads-up — {label} nearing HALT"
+        lead = (f"Manager heads-up, not sent to staff. {label} at {SITE.area_name}: the wind is nearing "
+                f"the HALT line as of {ts}. The call is still GO and staff have been told nothing.")
+        reasons = list(act["headline_reasons"]) + [halt_lines(act["id"])]
+        text, html = build_message(lead, reasons, ctx, graphic is not None, reasons_title="Where it stands")
+        if send_manager(subject, text, html, graphic) is True:
+            st.setdefault("headsup", {})[act["id"]] = now_epoch
+            log(f"HEADS-UP (manager only): {label}")
+    except Exception as e:
+        log(f"manager heads-up failed (ignored): {type(e).__name__}: {e}")
+
+
 def run() -> dict:
     """One monitor cycle. Returns a summary dict (used by tests and the log)."""
     now = now_local()
@@ -1014,6 +1127,16 @@ def run() -> dict:
 
     fc, obs, nws, cond, lightning, snap, gaps, ctx, graphic = gather(st, now)
 
+    if TWO_STATE and not st.get("headsup_on") and manager_recipients():
+        # Sent once, the first run that finds MANAGER_TO: proof the heads-up can reach the manager.
+        body = (f"The {SITE.short_name} weather monitor can now send you manager heads-ups. You will get one "
+                f"when the wind climbs to within reach of a HALT line, at most once every "
+                f"{HEADSUP_GAP_MIN:g} minutes per activity. Staff do not receive them.\n\n"
+                + "\n".join(f"{a.label}: {halt_lines(a.id)}." for a in SITE.activities))
+        if send_manager(f"🔔 {SITE.short_name} manager heads-up is switched on", body, None, None) is True:
+            st["headsup_on"] = True
+            save_state(st)
+
     sent = []
     # A lightning halt goes out even if every wind source is down.
     have_wind = (obs is not None or cond.wind_kn is not None
@@ -1029,8 +1152,10 @@ def run() -> dict:
             log("Checks incomplete this run — no step-down or all-clear allowed.")
         for act in snap["activities"]:
             rec = st["activities"][act["id"]]
-            new_rec, action = advance(rec, act["level"], SITE, can_step_down=checks_complete)
+            new_rec, action = step(rec, act["level"], checks_complete)
             if action is None:
+                if TWO_STATE and rec["level"] == "GO" and new_rec["level"] == "CAUTION":
+                    manager_headsup(act, ctx, ts, graphic, st, now.timestamp())
                 log(f"{act['label']}: {rec['level']} -> {act['level']} "
                     f"(stored {new_rec['level']}, no notice)")
                 st["activities"][act["id"]] = new_rec
@@ -1051,8 +1176,10 @@ def run() -> dict:
     except Exception as e:
         log(f"status.json write failed (ignored): {e}")
     if DRY_RUN:
-        log("[DRY RUN] calls: " + ", ".join(f"{a['label']} {a['word']}" for a in snap["activities"])
-            + " | fleet: " + ", ".join(f"{f['label']} {f['word']}" for f in snap["fleet"]))
+        log("[DRY RUN] calls: " + ", ".join(
+                f"{a['label']} {staff_word(a['level'], st['activities'][a['id']]['level'])}"
+                for a in snap["activities"])
+            + " | fleet: " + ", ".join(f"{lab} {LEVEL_WORD[lvl]}" for lab, lvl, _ in ctx["fleet_rows"]))
     return {"open": True, "sent": sent, "degraded": down, "gaps": gaps, "snapshot": snap}
 
 
@@ -1109,11 +1236,12 @@ def conditions_report() -> int:
     reasons = []
     for act in snap["activities"]:
         why = "; ".join(act["headline_reasons"][:3]) or "within limits"
-        line = f"{act['label']}: {act['word']} — {why}"
         stored = st["activities"][act["id"]]["level"]
-        if stored != act["level"]:
+        line = f"{act['label']}: {staff_word(act['level'], stored)} — {why}"
+        if not TWO_STATE and stored != act["level"]:
             line += f" (last alert sent to staff: {LEVEL_WORD[stored]})"
         reasons.append(line)
+
     tag = SITE.short_name
     subject = f"🧪 {tag} conditions report (test) — {ts}"
     lead = (f"TEST REPORT — current conditions at {SITE.area_name} as of {now:%a %b %-d}, {ts}. "
