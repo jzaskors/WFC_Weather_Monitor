@@ -39,6 +39,8 @@ jobs:
           EMAIL_FROM_NAME: ${{ secrets.EMAIL_FROM_NAME }}
           EMAIL_REPLY_TO:  ${{ secrets.EMAIL_REPLY_TO }}
           HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+          # Manager-only heads-up when wind nears a HALT line (never sent to staff)
+          MANAGER_TO:      ${{ secrets.MANAGER_TO }}
           TEMPEST_TOKEN:   ${{ secrets.TEMPEST_TOKEN }}
           TEMPEST_API_KEY: ${{ secrets.TEMPEST_API_KEY }}
           WU_API_KEY:      ${{ secrets.WU_API_KEY }}
