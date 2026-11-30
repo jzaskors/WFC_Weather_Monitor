@@ -7,8 +7,11 @@
   "location": { "lat": 40.876, "lon": -73.530 },
   "timezone": "America/New_York",
   "operating_hours": { "open": 7, "close": 20 },
-  "alert_on_caution": true,
-  "clear_confirm_runs": 2,
+  "two_state_note": "Staff are told only HALT or CLEAR. In every limits block below, *_stop is the HALT line and *_caution is the hidden RESUME line: a HALT ends only after every reading has been below the resume line for clear_confirm_runs runs in a row (10 minutes each). When wind climbs from below into the zone between the two, a heads-up goes to the manager only (the MANAGER_TO secret), at most once per headsup_gap_min for each activity.",
+  "two_state": true,
+  "headsup_gap_min": 120,
+  "alert_on_caution": false,
+  "clear_confirm_runs": 3,
   "health_alert_after_runs": 3,
 
   "offshore_arcs": [
@@ -16,9 +19,9 @@
   ],
 
   "shared_limits": {
-    "rain_caution_in_hr": 0.10,
+    "rain_caution_in_hr": 0.30,
     "rain_stop_in_hr": 0.30,
-    "cape_watch": 1000,
+    "cape_watch": 99999,
     "visibility_stop_mi": 0.5,
     "lightning_stop_mi": 3,
     "lightning_hold_min": 30
@@ -28,33 +31,33 @@
 
   "nws_routing": {
     "stop": ["Tornado", "Special Marine", "Marine Warning", "Hurricane",
-             "Tropical Storm", "Gale", "Storm Warning"],
-    "caution": ["Thunderstorm"]
+             "Tropical Storm", "Gale", "Storm Warning", "Severe Thunderstorm Warning"],
+    "caution": []
   },
 
   "activities": [
     {
       "id": "paddle",
       "label": "Kayak / SUP rentals",
-      "limits": { "wind_caution": 12, "wind_stop": 16, "gust_caution": 16, "gust_stop": 20,
-                  "offshore_caution": 8, "offshore_stop": 13 }
+      "limits": { "wind_caution": 10, "wind_stop": 14, "gust_caution": 14, "gust_stop": 18,
+                  "offshore_caution": 8, "offshore_stop": 12 }
     },
     {
       "id": "sail",
       "label": "Sailing programs",
-      "limits": { "wind_caution": 16, "wind_stop": 22, "gust_caution": 22, "gust_stop": 28 }
+      "limits": { "wind_caution": 16, "wind_stop": 22, "gust_caution": 21, "gust_stop": 25 }
     }
   ],
 
   "fleet": [
     { "id": "kayaks", "label": "Kayaks",
-      "limits": { "wind_caution": 12, "wind_stop": 16, "gust_caution": 16, "gust_stop": 20,
-                  "offshore_caution": 8, "offshore_stop": 13 } },
+      "limits": { "wind_caution": 10, "wind_stop": 14, "gust_caution": 14, "gust_stop": 18,
+                  "offshore_caution": 8, "offshore_stop": 12 } },
     { "id": "paddleboards", "label": "Paddleboards",
       "limits": { "wind_caution": 10, "wind_stop": 14, "gust_caution": 14, "gust_stop": 18,
-                  "offshore_caution": 7, "offshore_stop": 11 } },
+                  "offshore_caution": 8, "offshore_stop": 12 } },
     { "id": "sonars", "label": "Sonars",
-      "limits": { "wind_caution": 16, "wind_stop": 22, "gust_caution": 22, "gust_stop": 28 } }
+      "limits": { "wind_caution": 16, "wind_stop": 22, "gust_caution": 21, "gust_stop": 25 } }
   ],
 
   "observation_note": "Every station below that is switched on is read on every run and blended by its weight. Sustained wind and direction are weighted averages. The gust is a weighted average too, but never lower than the strongest gust at a station marked harbor. backup_for = a second route to a station already listed, used only when that station does not answer.",
