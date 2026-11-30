@@ -12,8 +12,19 @@ How it decides
   never in this file. This file only fetches data, sends messages, and
   remembers state between runs.
 
+Live wind: every station, weighted
+  Every switched-on station in sites/wfc.json is read on every run and blended
+  into one reading by its "weight" (the WFC dock station highest). Readings
+  from exposed stations (the buoys) are first brought down by their
+  exposure_offset_kn. Sustained wind and direction are weighted averages. The
+  gust is a weighted average too, but never lower than the strongest gust
+  measured at a station marked "harbor": a real gust at the dock is not
+  averaged away by a calmer reading miles off. Every alert lists each
+  station's own reading under the blended one.
+
 What it does when things go wrong
-  - A source is down: falls back to the next source and says so in the alert.
+  - A station is down: the blend carries on with the ones that answered, and
+    the alert says so if the missing one carries real weight.
   - No wind data at all: holds the last call. It never sends an all-clear
     because data went missing.
   - An alert fails to send: doesn't record it as sent, so the next run
@@ -29,6 +40,7 @@ State is kept in state.json between runs (committed back by the workflow).
 from __future__ import annotations
 
 import json
+import math
 import os
 import smtplib
 import sys
@@ -40,6 +52,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr, parseaddr
 from pathlib import Path
+from typing import Optional
 from zoneinfo import ZoneInfo
 
 import requests
@@ -427,24 +440,121 @@ def lightning_status(st: dict, now_epoch: float) -> tuple:
     return None, line, gap
 
 
-def fetch_observation() -> tuple:
-    """(best Observation or None, [(label, why it was skipped), ...])
-    in the site file's priority order."""
-    skipped = []
+# A station counts as a main one (worth flagging when it is missing, and used
+# for the stations-disagree check) at this weight or more.
+MAIN_STATION_WEIGHT = 0.5
+# Main stations further apart than this, in knots of sustained wind, get a note.
+STATION_SPREAD_NOTE_KN = 8
+
+
+def station_weight(src) -> float:
+    """The station's "weight" from the site file; 1 if it has none."""
+    try:
+        w = float(src.params.get("weight", 1.0))
+    except (TypeError, ValueError):
+        w = 1.0
+    return max(0.0, w)
+
+
+def harbor_kn(v, obs):
+    """A station's reading in harbor terms: an exposed station (a buoy) reads
+    windier than the launch, so its offset comes off first."""
+    return None if v is None else max(0.0, v - (obs.exposure_offset_kn or 0))
+
+
+def fetch_stations() -> tuple:
+    """Ask every switched-on station.
+
+    Returns ([(source, Observation), ...] for the ones with a fresh reading,
+             [(label, why, weight, id), ...] for the ones without).
+    A source with "backup_for" is a second route to a station already on the
+    list (Sagamore through WeatherLink); it is asked only when that station
+    did not answer, so one station is never counted twice."""
+    readings, skipped, answered = [], [], set()
     for src in SITE.observation_sources:
-        fn = OBS_FETCHERS.get(src.type)
-        if fn is None:
-            skipped.append((src.label, f"unsupported source type '{src.type}'"))
+        primary = src.params.get("backup_for")
+        if primary and primary in answered:
             continue
+        fn = OBS_FETCHERS.get(src.type)
         try:
-            obs = fn(src)
-            if skipped:
-                log(f"observation from backup {src.label}; skipped: {skipped}")
-            return obs, skipped
+            if fn is None:
+                raise SourceError(f"unsupported source type '{src.type}'")
+            readings.append((src, fn(src)))
+            answered.add(src.id)
         except (SourceError, KeyError, ValueError) as e:
-            skipped.append((src.label, str(e)))
+            skipped.append((src.label, str(e), station_weight(src), src.id))
             log(f"obs {src.label} unavailable: {e}")
-    return None, skipped
+    return readings, skipped
+
+
+def blend_observations(readings: list) -> Optional[Observation]:
+    """One reading from every station that answered, by weight. No network.
+
+    Sustained wind and direction: weighted averages. Gust: the weighted
+    average, but never below the strongest gust at a "harbor" station.
+    One station alone is passed through untouched."""
+    use = [(src, o, station_weight(src)) for src, o in readings]
+    use = [(src, o, w) for src, o, w in use if w > 0]
+    if not use:
+        return None
+    if len(use) == 1:
+        return use[0][1]
+    total = sum(w for _, _, w in use)
+    wind = sum(w * harbor_kn(o.wind_kn, o) for _, o, w in use) / total
+    gusts = [(harbor_kn(o.gust_kn, o), w, src) for src, o, w in use if o.gust_kn is not None]
+    gust = None
+    if gusts:
+        gust = sum(g * w for g, w, _ in gusts) / sum(w for _, w, _ in gusts)
+        in_harbor = [g for g, _, src in gusts if src.params.get("harbor")]
+        if in_harbor:
+            gust = max(gust, max(in_harbor))
+    dirs = [(o.dir_deg, w) for _, o, w in use if o.dir_deg is not None]
+    x = sum(w * math.sin(math.radians(d)) for d, w in dirs)
+    y = sum(w * math.cos(math.radians(d)) for d, w in dirs)
+    direction = None if not dirs or (abs(x) < 1e-9 and abs(y) < 1e-9) else math.degrees(math.atan2(x, y)) % 360
+    lead = max(use, key=lambda u: u[2])[1]          # the heaviest station sets the "how old" figure
+    return Observation(wind_kn=wind, gust_kn=gust, dir_deg=direction,
+                       station=f"{len(use)} stations, weighted", age_min=lead.age_min,
+                       exposure_offset_kn=0, gust_monitored=bool(gusts))
+
+
+def fetch_observation() -> tuple:
+    """(blended Observation or None, the stations that did not answer,
+    the individual readings)."""
+    readings, skipped = fetch_stations()
+    obs = blend_observations(readings)
+    if obs is not None and len(readings) > 1:
+        log("blend of " + ", ".join(f"{src.label} x{station_weight(src):g}" for src, _ in readings))
+    return obs, skipped, readings
+
+
+def spread_note(readings: list) -> Optional[str]:
+    """A plain warning when the main stations disagree badly, e.g. the dock
+    station reading calm (indoors, iced, blocked) while Sagamore reads a blow."""
+    main = [(src, harbor_kn(o.wind_kn, o)) for src, o in readings
+            if station_weight(src) >= MAIN_STATION_WEIGHT]
+    if len(main) < 2:
+        return None
+    lo, hi = min(main, key=lambda m: m[1]), max(main, key=lambda m: m[1])
+    if hi[1] - lo[1] < STATION_SPREAD_NOTE_KN:
+        return None
+    return (f"Stations disagree: {lo[0].label} reads {kn(lo[1])} kn, {hi[0].label} reads {kn(hi[1])} kn. "
+            f"Check that the low one is working and in clear air.")
+
+
+def reading_lines(readings: list, skipped: list) -> list:
+    """One plain line per station, with its weight, for the foot of an alert."""
+    out = []
+    for src, o in readings:
+        gust = f" g{round(o.gust_kn)}" if o.gust_kn is not None else " (no gust reading)"
+        line = (f"  {src.label}: {kn(o.wind_kn)} kn{gust} {compass(o.dir_deg)} "
+                f"({round(o.age_min)} min ago), weight {station_weight(src):g}")
+        if o.exposure_offset_kn:
+            line += f", counted {o.exposure_offset_kn:g} kn lower (exposed)"
+        out.append(line)
+    for label, why, w, _ in skipped:
+        out.append(f"  {label}: not available ({why}), weight {w:g}")
+    return out
 
 
 # ============================================================================
@@ -515,9 +625,11 @@ def data_gap_notes(fc, obs, skipped, nws) -> list:
                      "were NOT checked this run")
     if obs is None:
         notes.append("No live station reporting — call is forecast-only")
-    elif skipped:
-        notes.append(f"Using backup station {obs.station} "
-                     f"({skipped[0][0]} unavailable: {skipped[0][1]})")
+    else:
+        # Only a main station going missing is worth a flag; a quiet buoy is not.
+        missing = [f"{label} ({why})" for label, why, w, _ in skipped if w >= MAIN_STATION_WEIGHT]
+        if missing:
+            notes.append("Not in the wind reading this run: " + "; ".join(missing))
     if not nws["ok"]:
         notes.append(f"NWS alerts could not be checked this run ({', '.join(nws['failed'])})")
     return notes
@@ -834,7 +946,7 @@ def gather(st: dict, now) -> tuple:
     monitor run and the conditions report so the two can never disagree.
     Returns (fc, obs, nws, cond, lightning, snap, gaps, ctx, graphic)."""
     fc = fetch_forecast()
-    obs, skipped = fetch_observation()
+    obs, skipped, readings = fetch_observation()
     nws = fetch_nws()
     marine = fetch_marine() if fc["primary"] else {}
 
@@ -845,7 +957,12 @@ def gather(st: dict, now) -> tuple:
     lightning, lightning_line, lightning_gap = lightning_status(st, now.timestamp())
     snap = assess(SITE, cond, obs, nws["names"], now, forecast_source=fc["source"],
                   agreement=fc["agreement"], lightning=lightning)
-    gaps = data_gap_notes(fc, obs, skipped, nws)
+    # A main station whose other route (backup_for) answered is not missing.
+    covered = {src.params.get("backup_for") for src, _ in readings}
+    gaps = data_gap_notes(fc, obs, [s_ for s_ in skipped if s_[3] not in covered], nws)
+    disagree = spread_note(readings)
+    if disagree:
+        gaps.append(disagree)
     if lightning_gap:
         gaps.append(lightning_gap)
     snap["data_gaps"] = gaps
@@ -853,6 +970,7 @@ def gather(st: dict, now) -> tuple:
     ctx = {"cond_line": conditions_line(fc["primary"], marine), "obs_line": obs_line(obs),
            "source": fc["source"], "agreement_line": agreement_line(fc["agreement"]),
            "nws_names": nws["names"], "gaps": gaps, "lightning_line": lightning_line,
+           "station_lines": reading_lines(readings, skipped),
            "fleet_rows": [(f["label"], f["level"], f["reason"]) for f in snap["fleet"]]}
     log(f"Primary model: {fc['source']} | {ctx['agreement_line']}")
     log(ctx["obs_line"])
@@ -980,24 +1098,6 @@ def main():
                      json.dumps({k: summary.get(k) for k in ("open", "sent", "degraded", "gaps")}))
 
 
-def station_lines() -> list:
-    """One plain line per switched-on station, for the conditions report."""
-    out = []
-    for src in SITE.observation_sources:
-        fn = OBS_FETCHERS.get(src.type)
-        try:
-            if fn is None:
-                raise SourceError(f"unsupported source type '{src.type}'")
-            o = fn(src)
-        except (SourceError, KeyError, ValueError) as e:
-            out.append(f"  {src.label}: not available ({e})")
-            continue
-        gust = f" g{round(o.gust_kn)}" if o.gust_kn is not None else " (no gust reading)"
-        out.append(f"  {src.label}: {kn(o.wind_kn)} kn{gust} {compass(o.dir_deg)} "
-                   f"({round(o.age_min)} min ago)")
-    return out
-
-
 def conditions_report() -> int:
     """`python monitor.py --report`: run every real check and EMAIL the full
     picture as a clearly-marked test. Changes no stored status, sends no texts,
@@ -1014,7 +1114,6 @@ def conditions_report() -> int:
         if stored != act["level"]:
             line += f" (last alert sent to staff: {LEVEL_WORD[stored]})"
         reasons.append(line)
-    ctx["station_lines"] = station_lines()
     tag = SITE.short_name
     subject = f"🧪 {tag} conditions report (test) — {ts}"
     lead = (f"TEST REPORT — current conditions at {SITE.area_name} as of {now:%a %b %-d}, {ts}. "
@@ -1057,7 +1156,8 @@ def station_report() -> int:
             continue
         ok += 1
         gust = f"{o.gust_kn:.0f} kn" if o.gust_kn is not None else "none"
-        note = tag + (f"judged +{src.exposure_offset_kn:g} kn (exposed)" if src.exposure_offset_kn else "")
+        note = tag + f"weight {station_weight(src):g}"
+        note += f", counted {src.exposure_offset_kn:g} kn lower (exposed)" if src.exposure_offset_kn else ""
         if o.gust_kn is None and o.peak_gust_kn is not None:
             note += f" day peak {o.peak_gust_kn:.0f} kn"
         print(f"{i:>2}  {src.label:<34} {o.wind_kn:>4.0f} kn {gust:>7} {compass(o.dir_deg):>5} "
@@ -1096,7 +1196,7 @@ def station_report() -> int:
         _, line, gap = lightning_status({"lightning": None}, time.time())
         print("\n" + (line or gap or "Lightning: not checked"))
     print(f"\n{ok} of {len(site.observation_sources)} stations answered. "
-          f"The monitor uses the first one in this list that answers and isn't switched off.")
+          f"The monitor blends every station that answers and isn't switched off, by weight.")
     return 0 if ok else 1
 
 
