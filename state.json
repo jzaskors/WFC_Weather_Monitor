@@ -7,6 +7,8 @@
     "tries": 0,
     "sent": null
   },
+  "headsup": {},
+  "headsup_on": false,
   "activities": {
     "paddle": {
       "level": "STOP",
