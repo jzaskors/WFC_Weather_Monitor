@@ -1,138 +1,727 @@
 {
+2
   "schema_version": 1,
+3
+
+
   "id": "wfc",
+4
   "name": "The WaterFront Center",
+5
   "short_name": "WFC",
+6
   "area_name": "West Harbor",
-  "location": { "lat": 40.876, "lon": -73.530 },
+7
+  "location": {
+8
+    "lat": 40.876,
+9
+    "lon": -73.530
+10
+  },
+11
   "timezone": "America/New_York",
-  "operating_hours": { "open": 7, "close": 20 },
+12
+  "operating_hours": {
+13
+    "open": 7,
+14
+    "close": 20
+15
+  },
+16
   "alert_on_caution": true,
+17
   "clear_confirm_runs": 2,
+18
   "health_alert_after_runs": 3,
-
+19
   "offshore_arcs": [
-    { "from": 150, "to": 240, "note": "North-facing launch: S/SW winds push craft out of the harbor" }
-  ],
-
-  "shared_limits": {
-    "rain_caution_in_hr": 0.10,
-    "rain_stop_in_hr": 0.30,
-    "cape_watch": 1000,
-    "visibility_stop_mi": 0.5,
-    "lightning_stop_mi": 3,
-    "lightning_hold_min": 30
-  },
-
-  "nws_marine_zones": ["ANZ335"],
-
-  "nws_routing": {
-    "stop": ["Tornado", "Special Marine", "Marine Warning", "Hurricane",
-             "Tropical Storm", "Gale", "Storm Warning"],
-    "caution": ["Thunderstorm"]
-  },
-
-  "activities": [
+20
     {
-      "id": "paddle",
-      "label": "Kayak / SUP rentals",
-      "limits": { "wind_caution": 12, "wind_stop": 16, "gust_caution": 16, "gust_stop": 20,
-                  "offshore_caution": 8, "offshore_stop": 13 }
-    },
-    {
-      "id": "sail",
-      "label": "Sailing programs",
-      "limits": { "wind_caution": 16, "wind_stop": 22, "gust_caution": 22, "gust_stop": 28 }
+21
+      "from": 150,
+22
+      "to": 240,
+23
+      "note": "North-facing launch: S/SW winds push craft out of the harbor"
+24
     }
+25
   ],
-
-  "fleet": [
-    { "id": "kayaks", "label": "Kayaks",
-      "limits": { "wind_caution": 12, "wind_stop": 16, "gust_caution": 16, "gust_stop": 20,
-                  "offshore_caution": 8, "offshore_stop": 13 } },
-    { "id": "paddleboards", "label": "Paddleboards",
-      "limits": { "wind_caution": 10, "wind_stop": 14, "gust_caution": 14, "gust_stop": 18,
-                  "offshore_caution": 7, "offshore_stop": 11 } },
-    { "id": "sonars", "label": "Sonars",
-      "limits": { "wind_caution": 16, "wind_stop": 22, "gust_caution": 22, "gust_stop": 28 } }
-  ],
-
-  "observation_sources": [
-    { "id": "wfc_tempest", "type": "tempest", "label": "WFC dock (Tempest)",
-      "station_id": 238215, "auth": "token",
-      "lightning": true, "device_id": 1264385,
-      "exposure_offset_kn": 0, "max_age_min": 15, "has_live_gust": true,
-      "enabled": true,
-      "note": "Re-mounted outside Nov 7, 2026; the re-setup moved it from old station 61040 to 238215. If it is ever taken down or brought indoors, set enabled to false — indoors it reads calm, which would read as an all-clear." },
-    { "id": "sagamore_wu", "type": "wunderground", "label": "Sagamore YC (in harbor)",
-      "station": "KNYOYSTE13",
-      "exposure_offset_kn": 0, "max_age_min": 20, "has_live_gust": true,
-      "note": "Same Sagamore station, read through Weather Underground, which carries a current gust." },
-    { "id": "oyster_bay_29", "type": "wunderground", "label": "Oyster Bay Station (1/4 mi SW)",
-      "station": "KNYOYSTE29",
-      "exposure_offset_kn": 0, "max_age_min": 20, "has_live_gust": true,
-      "note": "Neighbour's station about a quarter mile southwest of the dock. Siting not yet verified." },
-    { "id": "sagamore", "type": "weatherlink_embed", "label": "Sagamore YC (WeatherLink feed)",
-      "embed_id": "e9aef99860fc4aecb73f08d0d9cb3e37",
-      "exposure_offset_kn": 0, "max_age_min": 20, "has_live_gust": false,
-      "note": "Backup route to Sagamore that needs no key. No live gust on this feed." },
-    { "id": "ferry_beach", "type": "wunderground", "label": "Ferry Beach, Bayville",
-      "station": "KNYBAYVI15",
-      "exposure_offset_kn": 0, "max_age_min": 20, "has_live_gust": true,
-      "enabled": false,
-      "note": "Candidate only. North end of West Harbor by the Bayville bridge, about 2.4 mi NNW of the dock. Compare it in the station check before switching on." },
-    { "id": "bayville_46", "type": "wunderground", "label": "Bayville Station (Sound side)",
-      "station": "KNYBAYVI46",
-      "exposure_offset_kn": 2, "max_age_min": 20, "has_live_gust": true,
-      "enabled": false,
-      "note": "Candidate only. West Bayville near the Sound, about 2.7 mi NW of the dock; expect it to read windier than the harbor." },
-    { "id": "44040", "type": "ndbc", "label": "WLIS buoy (5 nm N)",
-      "station": "44040", "exposure_offset_kn": 2, "max_age_min": 90, "has_live_gust": true },
-    { "id": "kptn6", "type": "ndbc", "label": "Kings Point (11 mi WSW)",
-      "station": "KPTN6", "exposure_offset_kn": 2, "max_age_min": 90, "has_live_gust": true }
-  ],
-
-  "briefing": {
-    "wind_kn": 22,
-    "gust_kn": 30,
-    "gust_agree_count": 3,
-    "level_note": "A storm = at least min_hours where gust_agree_count models show gusts at gust_kn, or agree_fraction of the models show sustained wind at wind_kn. Models run light on sustained wind at the dock, so gusts are the main route.",
-    "min_hours": 3,
-    "horizon_hours": 72,
-    "agree_fraction": 0.6,
-    "min_models": 2,
-    "check_hours": [6, 15],
-    "lead_hours": 6,
-    "wave_flag_ft": 2.0,
-    "models": [
-      { "name": "HRRR",  "id": "ncep_hrrr_conus" },
-      { "name": "GFS",   "id": "gfs_seamless" },
-      { "name": "ECMWF", "id": "ecmwf_ifs025" },
-      { "name": "AIFS",  "id": "ecmwf_aifs025_single" },
-      { "name": "ICON",  "id": "icon_seamless" },
-      { "name": "NBM",   "id": "ncep_nbm_conus" }
-    ],
-    "fetch_nm_note": "Open water from the docks, nautical miles, by the direction the wind comes FROM. Estimates: correct from local knowledge.",
-    "fetch_nm": { "N": 1.6, "NNE": 1.2, "NE": 1.5, "ENE": 2.5, "E": 1.2, "ESE": 0.5,
-                  "SE": 0.2, "SSE": 0.2, "S": 0.1, "SSW": 0.1, "SW": 0.1, "WSW": 0.1,
-                  "W": 0.2, "WNW": 0.3, "NW": 0.5, "NNW": 0.9 },
-    "assets": [
-      { "label": "Sonars and the mooring field", "when": { "wind_kn": 22 },
-        "action": "Check every pennant and its chafe gear. Add a second pennant where you can." },
-      { "label": "Dinghies and cats on the storage floats", "when": { "gust_kn": 25 },
-        "action": "Lower masts or lash hulls flat to the float. Double the tie-downs." },
-      { "label": "Opti, board and kayak racks", "when": { "gust_kn": 30 },
-        "action": "Strap every rack. Bring loose boards, tubes and gear ashore." },
-      { "label": "Coach boats and the keelboat alongside", "when": { "wind_kn": 20, "dirs": ["NNW", "N", "NNE", "NE", "ENE", "E"] },
-        "action": "Move off the exposed face of the dock to a mooring or the sheltered side. Double lines and fenders." },
-      { "label": "Floats and gangway", "when": { "wave_ft": 2.0 },
-        "action": "Check pile hoops, hinge pins and gangway rollers. Clear dock boxes and anything loose." }
-    ]
+26
+  "shared_limits": {
+27
+    "rain_caution_in_hr": 0.10,
+28
+    "rain_stop_in_hr": 0.30,
+29
+    "cape_watch": 1000,
+30
+    "visibility_stop_mi": 0.5,
+31
+    "lightning_stop_mi": 3,
+32
+    "lightning_hold_min": 30
+33
   },
-
+34
+  "nws_marine_zones": [
+35
+    "ANZ335"
+36
+  ],
+37
+  "nws_routing": {
+38
+    "stop": [
+39
+      "Tornado",
+40
+      "Special Marine",
+41
+      "Marine Warning",
+42
+      "Hurricane",
+43
+      "Tropical Storm",
+44
+      "Gale",
+45
+      "Storm Warning"
+46
+    ],
+47
+    "caution": [
+48
+      "Thunderstorm"
+49
+    ]
+50
+  },
+51
+  "activities": [
+52
+    {
+53
+      "id": "paddle",
+54
+      "label": "Kayak / SUP rentals",
+55
+      "limits": {
+56
+        "wind_caution": 12,
+57
+        "wind_stop": 16,
+58
+        "gust_caution": 16,
+59
+        "gust_stop": 20,
+60
+        "offshore_caution": 8,
+61
+        "offshore_stop": 13
+62
+      }
+63
+    },
+64
+    {
+65
+      "id": "sail",
+66
+      "label": "Sailing programs",
+67
+      "limits": {
+68
+        "wind_caution": 16,
+69
+        "wind_stop": 22,
+70
+        "gust_caution": 22,
+71
+        "gust_stop": 28
+72
+      }
+73
+    }
+74
+  ],
+75
+  "fleet": [
+76
+    {
+77
+      "id": "kayaks",
+78
+      "label": "Kayaks",
+79
+      "limits": {
+80
+        "wind_caution": 12,
+81
+        "wind_stop": 16,
+82
+        "gust_caution": 16,
+83
+        "gust_stop": 20,
+84
+        "offshore_caution": 8,
+85
+        "offshore_stop": 13
+86
+      }
+87
+    },
+88
+    {
+89
+      "id": "paddleboards",
+90
+      "label": "Paddleboards",
+91
+      "limits": {
+92
+        "wind_caution": 10,
+93
+        "wind_stop": 14,
+94
+        "gust_caution": 14,
+95
+        "gust_stop": 18,
+96
+        "offshore_caution": 7,
+97
+        "offshore_stop": 11
+98
+      }
+99
+    },
+100
+    {
+101
+      "id": "sonars",
+102
+      "label": "Sonars",
+103
+      "limits": {
+104
+        "wind_caution": 16,
+105
+        "wind_stop": 22,
+106
+        "gust_caution": 22,
+107
+        "gust_stop": 28
+108
+      }
+109
+    }
+110
+  ],
+111
+  "observation_sources": [
+112
+    {
+113
+      "id": "wfc_tempest",
+114
+      "type": "tempest",
+115
+      "label": "WFC dock (Tempest)",
+116
+      "station_id": 238215,
+117
+      "auth": "token",
+118
+      "lightning": true,
+119
+      "device_id": 1264385,
+120
+      "exposure_offset_kn": 0,
+121
+      "max_age_min": 15,
+122
+      "has_live_gust": true,
+123
+      "enabled": true,
+124
+      "note": "Re-mounted outside Nov 7, 2026; the re-setup moved it from old station 61040 to 238215. If it is ever taken down or brought indoors, set enabled to false — indoors it reads calm, which would read as an all-clear."
+125
+    },
+126
+    {
+127
+      "id": "sagamore_wu",
+128
+      "type": "wunderground",
+129
+      "label": "Sagamore YC (in harbor)",
+130
+      "station": "KNYOYSTE13",
+131
+      "exposure_offset_kn": 0,
+132
+      "max_age_min": 20,
+133
+      "has_live_gust": true,
+134
+      "note": "Same Sagamore station, read through Weather Underground, which carries a current gust."
+135
+    },
+136
+    {
+137
+      "id": "oyster_bay_29",
+138
+      "type": "wunderground",
+139
+      "label": "Oyster Bay Station (1/4 mi SW)",
+140
+      "station": "KNYOYSTE29",
+141
+      "exposure_offset_kn": 0,
+142
+      "max_age_min": 20,
+143
+      "has_live_gust": true,
+144
+      "note": "Neighbour's station about a quarter mile southwest of the dock. Siting not yet verified."
+145
+    },
+146
+    {
+147
+      "id": "sagamore",
+148
+      "type": "weatherlink_embed",
+149
+      "label": "Sagamore YC (WeatherLink feed)",
+150
+      "embed_id": "e9aef99860fc4aecb73f08d0d9cb3e37",
+151
+      "exposure_offset_kn": 0,
+152
+      "max_age_min": 20,
+153
+      "has_live_gust": false,
+154
+      "note": "Backup route to Sagamore that needs no key. No live gust on this feed."
+155
+    },
+156
+    {
+157
+      "id": "ferry_beach",
+158
+      "type": "wunderground",
+159
+      "label": "Ferry Beach, Bayville",
+160
+      "station": "KNYBAYVI15",
+161
+      "exposure_offset_kn": 0,
+162
+      "max_age_min": 20,
+163
+      "has_live_gust": true,
+164
+      "enabled": false,
+165
+      "note": "Candidate only. North end of West Harbor by the Bayville bridge, about 2.4 mi NNW of the dock. Compare it in the station check before switching on."
+166
+    },
+167
+    {
+168
+      "id": "bayville_46",
+169
+      "type": "wunderground",
+170
+      "label": "Bayville Station (Sound side)",
+171
+      "station": "KNYBAYVI46",
+172
+      "exposure_offset_kn": 2,
+173
+      "max_age_min": 20,
+174
+      "has_live_gust": true,
+175
+      "enabled": false,
+176
+      "note": "Candidate only. West Bayville near the Sound, about 2.7 mi NW of the dock; expect it to read windier than the harbor."
+177
+    },
+178
+    {
+179
+      "id": "44040",
+180
+      "type": "ndbc",
+181
+      "label": "WLIS buoy (5 nm N)",
+182
+      "station": "44040",
+183
+      "exposure_offset_kn": 2,
+184
+      "max_age_min": 90,
+185
+      "has_live_gust": true
+186
+    },
+187
+    {
+188
+      "id": "kptn6",
+189
+      "type": "ndbc",
+190
+      "label": "Kings Point (11 mi WSW)",
+191
+      "station": "KPTN6",
+192
+      "exposure_offset_kn": 2,
+193
+      "max_age_min": 90,
+194
+      "has_live_gust": true
+195
+    }
+196
+  ],
+197
+  "briefing": {
+198
+    "wind_kn": 20,
+199
+    "gust_kn": 30,
+200
+    "gust_agree_count": 3,
+201
+    "level_name": "Blow",
+202
+    "level_note": "Level 1 (the name above) = at least min_hours where gust_agree_count models show gusts at gust_kn, or agree_fraction of the models show sustained wind at wind_kn. Models run light on sustained wind at the dock, so gusts are the main route.",
+203
+    "min_hours": 3,
+204
+    "levels_note": "Higher levels, weakest first. Each needs gust_agree_count models at its gust_kn for its own min_hours, so a short violent squall still counts.",
+205
+    "levels": [
+206
+      {
+207
+        "name": "Gale",
+208
+        "gust_kn": 40,
+209
+        "min_hours": 2
+210
+      },
+211
+      {
+212
+        "name": "Storm",
+213
+        "gust_kn": 50,
+214
+        "min_hours": 1
+215
+      }
+216
+    ],
+217
+    "exposed": {
+218
+      "note": "Lower level-1 numbers for a model that has the wind coming FROM one of these directions, where the docks have open water. Add \"N\" to dirs if northerlies should count too.",
+219
+      "dirs": [
+220
+        "NNE",
+221
+        "NE",
+222
+        "ENE",
+223
+        "E"
+224
+      ],
+225
+      "gust_kn": 25,
+226
+      "wind_kn": 16
+227
+    },
+228
+    "updates_note": "For a storm already briefed, email again when: it steps up a level, forecast gusts rise by update_gust_kn, the start moves update_sooner_hours earlier, or NWS goes from nothing to a watch or from a watch to a warning. A day-before briefing always goes out at the first check inside daybefore_hours of the start. max_updates caps the rest.",
+229
+    "update_gust_kn": 8,
+230
+    "update_sooner_hours": 6,
+231
+    "daybefore_hours": 30,
+232
+    "max_updates": 4,
+233
+    "nws_note": "Active NWS alerts with exactly these names start a briefing on the next 10-minute run, whatever the models say. Gale Warnings are left out on purpose (too frequent); they are still listed in the email.",
+234
+    "nws_triggers": [
+235
+      "High Wind Watch",
+236
+      "High Wind Warning",
+237
+      "Storm Watch",
+238
+      "Storm Warning",
+239
+      "Hurricane Force Wind Watch",
+240
+      "Hurricane Force Wind Warning",
+241
+      "Tropical Storm Watch",
+242
+      "Tropical Storm Warning",
+243
+      "Hurricane Watch",
+244
+      "Hurricane Warning"
+245
+    ],
+246
+    "horizon_hours": 72,
+247
+    "agree_fraction": 0.6,
+248
+    "min_models": 2,
+249
+    "check_hours": [
+250
+      6,
+251
+      15
+252
+    ],
+253
+    "lead_hours": 6,
+254
+    "wave_flag_ft": 1.0,
+255
+    "models": [
+256
+      {
+257
+        "name": "HRRR",
+258
+        "id": "ncep_hrrr_conus"
+259
+      },
+260
+      {
+261
+        "name": "GFS",
+262
+        "id": "gfs_seamless"
+263
+      },
+264
+      {
+265
+        "name": "ECMWF",
+266
+        "id": "ecmwf_ifs025"
+267
+      },
+268
+      {
+269
+        "name": "AIFS",
+270
+        "id": "ecmwf_aifs025_single"
+271
+      },
+272
+      {
+273
+        "name": "ICON",
+274
+        "id": "icon_seamless"
+275
+      },
+276
+      {
+277
+        "name": "NBM",
+278
+        "id": "ncep_nbm_conus"
+279
+      }
+280
+    ],
+281
+    "fetch_nm_note": "Open water from the docks, nautical miles, by the direction the wind comes FROM. Estimates: correct from local knowledge.",
+282
+    "fetch_nm": {
+283
+      "N": 1.6,
+284
+      "NNE": 1.2,
+285
+      "NE": 1.5,
+286
+      "ENE": 2.5,
+287
+      "E": 1.2,
+288
+      "ESE": 0.5,
+289
+      "SE": 0.2,
+290
+      "SSE": 0.2,
+291
+      "S": 0.1,
+292
+      "SSW": 0.1,
+293
+      "SW": 0.1,
+294
+      "WSW": 0.1,
+295
+      "W": 0.2,
+296
+      "WNW": 0.3,
+297
+      "NW": 0.5,
+298
+      "NNW": 0.9
+299
+    },
+300
+    "assets": [
+301
+      {
+302
+        "label": "Sonars and the mooring field",
+303
+        "when": {
+304
+          "wind_kn": 22
+305
+        },
+306
+        "action": "Check every pennant and its chafe gear. Add a second pennant where you can."
+307
+      },
+308
+      {
+309
+        "label": "Dinghies and cats on the storage floats",
+310
+        "when": {
+311
+          "gust_kn": 25
+312
+        },
+313
+        "action": "Lower masts or lash hulls flat to the float. Double the tie-downs."
+314
+      },
+315
+      {
+316
+        "label": "Opti, board and kayak racks",
+317
+        "when": {
+318
+          "gust_kn": 30
+319
+        },
+320
+        "action": "Strap every rack. Bring loose boards, tubes and gear ashore."
+321
+      },
+322
+      {
+323
+        "label": "Coach boats and the keelboat alongside",
+324
+        "when": {
+325
+          "wind_kn": 20,
+326
+          "dirs": [
+327
+            "NNW",
+328
+            "N",
+329
+            "NNE",
+330
+            "NE",
+331
+            "ENE",
+332
+            "E"
+333
+          ]
+334
+        },
+335
+        "action": "Move off the exposed face of the dock to a mooring or the sheltered side. Double lines and fenders."
+336
+      },
+337
+      {
+338
+        "label": "Floats and gangway",
+339
+        "when": {
+340
+          "wave_ft": 1.0
+341
+        },
+342
+        "action": "Check pile hoops, hinge pins and gangway rollers. Clear dock boxes and anything loose."
+343
+      }
+344
+    ]
+345
+  },
+346
   "forecast_models": [
-    { "name": "HRRR", "open_meteo_id": "ncep_hrrr_conus", "label": "HRRR 3 km" },
-    { "name": "ICON", "open_meteo_id": "icon_seamless", "label": "ICON" },
-    { "name": "ECMWF", "open_meteo_id": "ecmwf_ifs025", "label": "ECMWF 9 km" }
+347
+    {
+348
+      "name": "HRRR",
+349
+      "open_meteo_id": "ncep_hrrr_conus",
+350
+      "label": "HRRR 3 km"
+351
+    },
+352
+    {
+353
+      "name": "ICON",
+354
+      "open_meteo_id": "icon_seamless",
+355
+      "label": "ICON"
+356
+    },
+357
+    {
+358
+      "name": "ECMWF",
+359
+      "open_meteo_id": "ecmwf_ifs025",
+360
+      "label": "ECMWF 9 km"
+361
+    }
+362
   ]
+363
 }
