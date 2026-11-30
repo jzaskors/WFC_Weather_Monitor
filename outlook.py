@@ -302,10 +302,11 @@ def forecast_part(*, hours: list, obs_wind, obs_gust, model_wind, model_gust, mo
             return f"forecast {round(h['wind'])} kn{g} from the {compass(h.get('dir'))}"
         lines.append(activity_outlook(a["label"], levels, adj, a["halted"], a["wind_halt_now"], peak_text))
     if abs(bw) >= 1.5 or abs(bg) >= 1.5:
-        def signed(v):
-            return f"{'+' if v >= 0 else '−'}{abs(round(v))} kn"
-        basis = (f"Based on the {model_label} hourly forecast, shifted {signed(bw)} sustained and "
-                 f"{signed(bg)} in the gusts to match what the stations read now.")
+        def signed(v, what):
+            return f"{'+' if v >= 0 else '−'}{abs(round(v))} kn {what}"
+        parts = [signed(v, what) for v, what in ((bw, "sustained"), (bg, "in the gusts")) if abs(round(v)) >= 1]
+        basis = (f"Based on the {model_label} hourly forecast, shifted {' and '.join(parts)} "
+                 f"to match what the stations read now.")
     else:
         basis = f"Based on the {model_label} hourly forecast, which matches the stations right now."
     return lines, basis

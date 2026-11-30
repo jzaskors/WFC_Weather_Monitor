@@ -1,132 +1,163 @@
-WFC Weather Monitor
+# WFC Weather Monitor
 
-Watches the wind and weather at The WaterFront Center, West Harbor, Oyster Bay, and emails staff when kayak / SUP rentals or sailing programs must HALT and again when they are CLEAR. It also sends the manager an early heads-up, adds a short-term trend outlook to every email, and sends a storm briefing a few times a year when a blow is coming that calls for securing boats and docks.
+Watches the wind and weather at The WaterFront Center, West Harbor, Oyster Bay, and emails staff when **kayak / SUP rentals** or **sailing programs** must **HALT** and again when they are **CLEAR**. It also sends the manager an early heads-up, adds a short-term trend outlook to every email, and sends a storm briefing a few times a year when a blow is coming that calls for securing boats and docks.
 
 It runs on GitHub Actions every 10 minutes. There is no server to look after.
 
-This repository is public. Keys, tokens and email addresses live in GitHub secrets, never in a file.
+> This repository is public. Keys, tokens and email addresses live in GitHub **secrets**, never in a file.
 
-What it sends
-Email	Who gets it	When
-HALT	Staff (EMAIL_TO)	An activity crosses a HALT line, lightning is within 3 miles, or a listed NWS warning is in force
-CLEAR	Staff (EMAIL_TO)	Every reading has been back under the resume line for 3 runs in a row (about 30 minutes)
-Manager heads-up	Manager only (MANAGER_TO)	The wind climbs to within reach of a HALT line. At most once every 2 hours per activity. Staff are told nothing
-Storm briefing	Briefing list (BRIEFING_TO)	A significant storm is forecast. About once a month
-Conditions report	Whoever you choose	Only when you run it by hand
+---
 
-Staff only ever see two words: HALT and CLEAR. There is no "caution" for staff.
+## What it sends
+
+| Email | Who gets it | When |
+|---|---|---|
+| **HALT** | Staff (`EMAIL_TO`) | An activity crosses a HALT line, lightning is within 3 miles, or a listed NWS warning is in force |
+| **CLEAR** | Staff (`EMAIL_TO`) | Every reading has been back under the resume line for 3 runs in a row (about 30 minutes) |
+| **Manager heads-up** | Manager only (`MANAGER_TO`) | The wind climbs to within reach of a HALT line. At most once every 2 hours per activity. Staff are told nothing |
+| **Storm briefing** | Briefing list (`BRIEFING_TO`) | A significant storm is forecast. About once a month |
+| **Conditions report** | Whoever you choose | Only when you run it by hand |
+
+Staff only ever see two words: **HALT** and **CLEAR**. There is no "caution" for staff.
 
 The monitor works between 7 AM and 8 PM. Overnight it resets, so a rough morning produces a fresh HALT at opening.
 
-The HALT lines
+---
 
-Set in sites/wfc.json. All in knots.
+## The HALT lines
 
-Activity	HALT at	Resume below
-Kayak / SUP rentals	14 sustained, or 18 in the gusts, or 12 when the wind is offshore	10 sustained, 14 gusts, 8 offshore
-Sailing programs	22 sustained, or 25 in the gusts	16 sustained, 21 gusts
+Set in `sites/wfc.json`. All in knots.
+
+| Activity | HALT at | Resume below |
+|---|---|---|
+| Kayak / SUP rentals | 14 sustained, or 18 in the gusts, or 12 when the wind is offshore | 10 sustained, 14 gusts, 8 offshore |
+| Sailing programs | 22 sustained, or 25 in the gusts | 16 sustained, 21 gusts |
 
 "Offshore" means wind from 150° to 240° (SSE through WSW), which pushes paddle craft away from the launch.
 
 A HALT also happens for:
 
-Lightning within 3 miles, detected by the dock Tempest. Held for 30 minutes after the last close strike.
-Rain of 0.30 inches an hour or more.
-Visibility under half a mile.
-Thunderstorms in the forecast.
-An NWS warning on the stop list while it is in force: Gale, Storm, Special Marine, Severe Thunderstorm, Tropical Storm, Hurricane or Tornado.
+- **Lightning within 3 miles**, detected by the dock Tempest. Held for 30 minutes after the last close strike.
+- **Rain** of 0.30 inches an hour or more.
+- **Visibility** under half a mile.
+- **Thunderstorms** in the forecast.
+- **An NWS warning** on the stop list while it is in force: Gale, Storm, Special Marine, Severe Thunderstorm, Tropical Storm, Hurricane or Tornado.
 
-In the site file, each *_stop number is the HALT line and each *_caution number is the hidden resume line. The gap between them stops the system flip-flopping when the wind sits right on the line.
+In the site file, each `*_stop` number is the HALT line and each `*_caution` number is the hidden resume line. The gap between them stops the system flip-flopping when the wind sits right on the line.
 
-Where the readings come from
+---
+
+## Where the readings come from
 
 Every station that answers is used, weighted by how well it represents the harbor.
 
-Station	Weight	Notes
-WFC dock (Tempest)	1.0	Also the lightning sensor
-Sagamore YC (Weather Underground)	0.9	A second route through WeatherLink is the backup
-Oyster Bay station KNYOYSTE29	0.5	
-Western Long Island Sound buoy 44040	0.2	Exposed water, so 2 kn is taken off. Currently offline
-Kings Point	0.1	Exposed water, so 2 kn is taken off
+| Station | Weight | Notes |
+|---|---|---|
+| WFC dock (Tempest) | 1.0 | Also the lightning sensor |
+| Sagamore YC (Weather Underground) | 0.9 | A second route through WeatherLink is the backup |
+| Oyster Bay station KNYOYSTE29 | 0.5 | |
+| Western Long Island Sound buoy 44040 | 0.2 | Exposed water, so 2 kn is taken off. Currently offline |
+| Kings Point | 0.1 | Exposed water, so 2 kn is taken off |
 
 Sustained wind and direction are a weighted average. The gust figure is a weighted average too, but it is never allowed to read lower than the strongest gust at an in-harbor station. One real gust at the dock is enough.
 
 Three forecast models (HRRR, ICON, ECMWF) supply rain, visibility, thunderstorm risk, and wind when no station is reporting. The National Weather Service supplies active alerts.
 
-If a source goes quiet the email says so under Data gaps. A HALT is never lifted while a check is missing.
+If a source goes quiet the email says so under **Data gaps**. A HALT is never lifted while a check is missing.
 
-The trend outlook
+---
 
-Every staff alert, manager heads-up and conditions report carries a short Outlook, next few hours box. It answers "which way is this heading?"
+## The trend outlook
 
-Wind: building, easing or steady over the last hour, from the minute-by-minute record at the dock Tempest and Sagamore YC. Also notes a swing in direction, and whether it has turned offshore.
-Pressure: the change over the last 3 hours. A fast fall (3.5 mb or more) usually means stronger wind is coming.
-Each activity: the next 6 hours of the HRRR forecast, or up to closing time, judged against the HALT and resume lines. For example "likely to reach the HALT line around 3 PM" or "forecast drops below the resume line around 5 PM." If the stations are reading higher or lower than the model right now, the forecast is shifted by that amount first, by up to 8 kn, fading out over the window.
+Every staff alert, manager heads-up and conditions report carries a short **Outlook, next few hours** box. It answers "which way is this heading?"
 
-The outlook is a guide. It never changes a call. HALT and CLEAR are still decided only by live readings. If any part of the outlook cannot be worked out, that line is left out and the alert goes as normal.
+- **Wind:** building, easing or steady over the last hour, from the minute-by-minute record at the dock Tempest and Sagamore YC. Also notes a swing in direction, and whether it has turned offshore.
+- **Pressure:** the change over the last 3 hours. A fast fall (3.5 mb or more) usually means stronger wind is coming.
+- **Each activity:** the next 6 hours of the HRRR forecast, or up to closing time, judged against the HALT and resume lines. For example "likely to reach the HALT line around 3 PM" or "forecast drops below the resume line around 5 PM." If the stations are reading higher or lower than the model right now, the forecast is shifted by that amount first, by up to 8 kn, fading out over the window.
 
-Settings are under "outlook" in sites/wfc.json. Set "enabled": false to switch it off.
+**The outlook is a guide. It never changes a call.** HALT and CLEAR are still decided only by live readings. If any part of the outlook cannot be worked out, that line is left out and the alert goes as normal.
 
-The storm briefing
+Settings are under `"outlook"` in `sites/wfc.json`. Set `"enabled": false` to switch it off.
+
+---
+
+## The storm briefing
 
 This is for protecting boats, moorings and docks, not for running programs. It checks six forecast models (HRRR, GFS, ECMWF, AIFS, ICON, NBM) at the dock twice a day, at 6 AM and 3 PM, and looks about three days ahead.
 
-Level	Triggers when
-Blow	Gusts of 30 kn in at least 3 models, or 20 kn sustained in 60% of models for 3 hours. From the exposed directions (NNE through E) the bar is lower: gusts 25, sustained 16
-Gale	Gusts of 40 kn for 2 hours
-Storm	Gusts of 50 kn for 1 hour
+| Level | Triggers when |
+|---|---|
+| **Blow** | Gusts of 30 kn in at least 3 models, or 20 kn sustained in 60% of models for 3 hours. From the exposed directions (NNE through E) the bar is lower: gusts 25, sustained 16 |
+| **Gale** | Gusts of 40 kn for 2 hours |
+| **Storm** | Gusts of 50 kn for 1 hour |
 
 An NWS High Wind, Storm, Hurricane Force Wind, Tropical Storm or Hurricane watch or warning also triggers it.
 
-Each storm produces a first notice, a day-before email, an update only if the forecast gets materially worse or earlier, and a stand-down. The email gives the start, peak and end, the wind direction, an estimate of wave height in West Harbor, the current reading at the dock, and a chart of the models. Tide is not included.
+Each storm produces a **first notice**, a **day-before** email, an **update** only if the forecast gets materially worse or earlier, and a **stand-down**. The email gives the start, peak and end, the wind direction, an estimate of wave height in West Harbor, the current reading at the dock, and a chart of the models. Tide is not included.
 
 Tested against the past year, these levels found 13 storms, a little over one a month.
 
-Running things by hand
+---
 
-Go to the Actions tab, pick a workflow on the left, then Run workflow.
+## Running things by hand
 
-Workflow	What it does
-Conditions report (test email)	Emails the full current picture, including the outlook. Leave "to" blank for the staff list or type one address
-Storm briefing (preview or backtest)	Sends a preview briefing. Leave "Send to" blank for the briefing list. Tick "backtest" to replay the past year instead
-Monitor dry run	Runs the whole check and logs the calls without emailing anyone
-Station check	Lists every station side by side with its reading
-Tempest check, Sagamore check	Tests one station
-Test Email, Test SMS	Proves delivery works
+Go to the **Actions** tab, pick a workflow on the left, then **Run workflow**.
 
-WFC Weather Monitor is the real one. It is triggered every 10 minutes by cron-job.org, because GitHub's own scheduler is unreliable.
+| Workflow | What it does |
+|---|---|
+| **Conditions report (test email)** | Emails the full current picture, including the outlook. Leave "to" blank for the staff list or type one address |
+| **Storm briefing (preview or backtest)** | Sends a preview briefing. Leave "Send to" blank for the briefing list. Tick "backtest" to replay the past year instead |
+| **Monitor dry run** | Runs the whole check and logs the calls without emailing anyone |
+| **Station check** | Lists every station side by side with its reading |
+| **Tempest check**, **Sagamore check** | Tests one station |
+| **Test Email**, **Test SMS** | Proves delivery works |
 
-Secrets
+`WFC Weather Monitor` is the real one. It is triggered every 10 minutes by cron-job.org, because GitHub's own scheduler is unreliable.
 
-Settings → Secrets and variables → Actions.
+---
 
-Secret	What it is
-EMAIL_TO	Staff alert list, separated by commas
-MANAGER_TO	Who gets the manager heads-up
-BRIEFING_TO	Who gets the storm briefing
-SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS	The Brevo mail account
-EMAIL_FROM, EMAIL_FROM_NAME, EMAIL_REPLY_TO	How the emails are addressed
-TEMPEST_TOKEN	Access token for the WFC Tempest account
-WU_API_KEY	Weather Underground API key
-TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM, ALERT_SMS_TO	Optional. Text messages
-HEALTHCHECK_URL	Optional. Pings an outside service so a silent failure gets noticed
-Changing a number
+## Secrets
 
-Almost everything is in sites/wfc.json: the HALT and resume lines, operating hours, station list and weights, lightning distance, outlook and briefing settings. Open it on GitHub, click the pencil, change the number, and commit. The next run uses it.
+**Settings → Secrets and variables → Actions.**
+
+| Secret | What it is |
+|---|---|
+| `EMAIL_TO` | Staff alert list, separated by commas |
+| `MANAGER_TO` | Who gets the manager heads-up |
+| `BRIEFING_TO` | Who gets the storm briefing |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | The Brevo mail account |
+| `EMAIL_FROM`, `EMAIL_FROM_NAME`, `EMAIL_REPLY_TO` | How the emails are addressed |
+| `TEMPEST_TOKEN` | Access token for the WFC Tempest account |
+| `WU_API_KEY` | Weather Underground API key |
+| `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_FROM`, `ALERT_SMS_TO` | Optional. Text messages |
+| `HEALTHCHECK_URL` | Optional. Pings an outside service so a silent failure gets noticed |
+
+---
+
+## Changing a number
+
+Almost everything is in **`sites/wfc.json`**: the HALT and resume lines, operating hours, station list and weights, lightning distance, outlook and briefing settings. Open it on GitHub, click the pencil, change the number, and commit. The next run uses it.
 
 Edit with the pencil, or upload the whole file. Do not paste from the file preview, which adds line numbers and breaks the file.
 
-Files
-File	Job
-monitor.py	The 10-minute check: gathers readings, makes the calls, sends the emails
-outlook.py	The trend outlook
-briefing.py	The storm briefing
-tempest.py, wunderground.py, sagamore.py	Station readers
-render_conditions.py	Draws the wind compass graphic
-wxcore/	The rules engine: limits, HALT and CLEAR logic, site settings
-sites/wfc.json	Every setting for this site
-state.json	The monitor's memory between runs. It updates itself
-.github/workflows/	The scheduled and run-by-hand jobs
-Limits of the system
+---
+
+## Files
+
+| File | Job |
+|---|---|
+| `monitor.py` | The 10-minute check: gathers readings, makes the calls, sends the emails |
+| `outlook.py` | The trend outlook |
+| `briefing.py` | The storm briefing |
+| `tempest.py`, `wunderground.py`, `sagamore.py` | Station readers |
+| `render_conditions.py` | Draws the wind compass graphic |
+| `wxcore/` | The rules engine: limits, HALT and CLEAR logic, site settings |
+| `sites/wfc.json` | Every setting for this site |
+| `state.json` | The monitor's memory between runs. It updates itself |
+| `.github/workflows/` | The scheduled and run-by-hand jobs |
+
+---
+
+## Limits of the system
 
 This assists the call. It does not make it. Station sensors fail, forecasts miss, and the lightning distance is the sensor's own estimate. Confirm lightning by eye and ear, apply the 30-30 rule, and when the water looks worse than the email says, trust the water.
