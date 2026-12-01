@@ -26,7 +26,7 @@
     }
   },
   "health": {
-    "forecast": 9,
+    "forecast": 10,
     "observation": 0,
     "nws": 0,
     "degraded_notified": true
