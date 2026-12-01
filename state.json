@@ -9,11 +9,13 @@
     "nws_ack": [],
     "nws_tries": 0
   },
-  "headsup": {},
+  "headsup": {
+    "paddle": 1796126443.949092
+  },
   "headsup_on": true,
   "activities": {
     "paddle": {
-      "level": "GO",
+      "level": "CAUTION",
       "below_runs": 0,
       "below_peak": "GO"
     },
@@ -24,7 +26,7 @@
     }
   },
   "health": {
-    "forecast": 1,
+    "forecast": 2,
     "observation": 0,
     "nws": 0,
     "degraded_notified": false
