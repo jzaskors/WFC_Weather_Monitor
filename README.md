@@ -54,10 +54,9 @@ Every station that answers is used, weighted by how well it represents the harbo
 | Station | Weight | Notes |
 |---|---|---|
 | WFC race dock (Tempest) | 1.0 | On a pole on the floating race dock in West Harbor. Wind speed and gusts only: the dock swings on its mooring, so its direction is not used. Also the lightning sensor |
-| Sagamore YC (Weather Underground) | 0.9 | A second route through WeatherLink is the backup |
-| Oyster Bay station KNYOYSTE29 | 0.5 | |
-| Western Long Island Sound buoy 44040 | 0.2 | Exposed water, so 2 kn is taken off. Currently offline |
-| Kings Point | 0.1 | Exposed water, so 2 kn is taken off |
+| Sagamore YC (Weather Underground) | 0.7 | A second route through WeatherLink is the backup |
+| Western Long Island Sound buoy 44040 | 0.15 | Exposed water, so 2 kn is taken off. Currently offline |
+| Kings Point | 0.08 | Exposed water, so 2 kn is taken off |
 
 Sustained wind and direction are a weighted average. Direction comes from the other stations, or from the forecast if none of them is reporting. The gust figure is a weighted average too, but it is never allowed to read lower than the strongest gust at an in-harbor station. One real gust at the dock is enough.
 
