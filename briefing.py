@@ -489,9 +489,10 @@ def current_line(cur: Optional[dict], an: dict) -> str:
     if not cur:
         return ""
     if cur.get("error"):
-        return f"Right now at the WFC dock: station not reporting ({cur['error']})."
+        return f"Right now at the WFC race dock: station not reporting ({cur['error']})."
     gust = f", gusting {r(cur['gust_kn'])}" if cur.get("gust_kn") is not None else ""
-    line = (f"Right now at the WFC dock: {r(cur['wind_kn'])} kn{gust} from the {compass(cur.get('dir'))} "
+    frm = f" from the {compass(cur['dir'])}" if cur.get("dir") is not None else ""
+    line = (f"Right now at the WFC race dock: {r(cur['wind_kn'])} kn{gust}{frm} "
             f"(station reading, {round(cur.get('age_min', 0))} min ago).")
     if an["wind"] and an["wind"][0] is not None:
         mg = f", gusts {r(an['gust'][0])}" if an["gust"][0] is not None else ""
@@ -1054,7 +1055,8 @@ def current_dock(raw_site: dict) -> Optional[dict]:
         age = (time.time() - t["observed_epoch"]) / 60
         if age > 30:
             return {"error": f"last reading {age:.0f} min old"}
-        return {"wind_kn": t["wind_kn"], "gust_kn": t.get("gust_kn"), "dir": t.get("wind_dir_deg"),
+        return {"wind_kn": t["wind_kn"], "gust_kn": t.get("gust_kn"),
+                "dir": None if src.get("ignore_direction") else t.get("wind_dir_deg"),
                 "age_min": max(age, 0)}
     except Exception as e:
         return {"error": str(e)[:120] or type(e).__name__}

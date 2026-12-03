@@ -510,7 +510,12 @@ def fetch_stations() -> tuple:
         try:
             if fn is None:
                 raise SourceError(f"unsupported source type '{src.type}'")
-            readings.append((src, fn(src)))
+            o = fn(src)
+            if src.params.get("ignore_direction"):
+                # A station that swings (the race dock is on a mooring) reads true
+                # wind speed but a meaningless direction. Use its speed only.
+                o.dir_deg = None
+            readings.append((src, o))
             answered.add(src.id)
         except (SourceError, KeyError, ValueError) as e:
             skipped.append((src.label, str(e), station_weight(src), src.id))
@@ -593,7 +598,8 @@ def reading_lines(readings: list, skipped: list) -> list:
     out = []
     for src, o in readings:
         gust = f" g{round(o.gust_kn)}" if o.gust_kn is not None else " (no gust reading)"
-        line = (f"  {src.label}: {kn(o.wind_kn)} kn{gust} {compass(o.dir_deg)} "
+        heading = "(direction not used)" if src.params.get("ignore_direction") else compass(o.dir_deg)
+        line = (f"  {src.label}: {kn(o.wind_kn)} kn{gust} {heading} "
                 f"({round(o.age_min)} min ago), weight {station_weight(src):g}")
         if o.exposure_offset_kn:
             line += f", counted {o.exposure_offset_kn:g} kn lower (exposed)"
@@ -1045,7 +1051,7 @@ def outlook_lines(st: dict, fc: dict, obs, snap: dict, now) -> list:
             return []
         now_epoch = now.timestamp()
         by_id = {s.id: s for s in SITE.observation_sources}
-        short = lambda src: src.label.split(" (")[0]      # "WFC dock (Tempest)" -> "WFC dock"
+        short = lambda src: src.label.split(" (")[0]      # "WFC race dock (Tempest)" -> "WFC race dock"
         history = {}
         for sid in dict.fromkeys(list(cfg["wind_stations"]) + list(cfg["pressure_stations"])):
             src = by_id.get(sid)
@@ -1053,6 +1059,8 @@ def outlook_lines(st: dict, fc: dict, obs, snap: dict, now) -> list:
                 continue
             try:
                 history[sid] = _station_history(src)
+                if src.params.get("ignore_direction"):
+                    history[sid] = [dict(r, dir=None) for r in history[sid]]
             except Exception as e:
                 # type name only for unexpected errors: the text could hold a URL with a key in it
                 why = str(e) if type(e).__name__ in SAFE_ERRORS else type(e).__name__
@@ -1119,6 +1127,11 @@ def gather(st: dict, now) -> tuple:
     cond = Conditions(wind_kn=p.get("wind"), gust_kn=p.get("gust"), dir_deg=p.get("dir"),
                       precip_in_hr=p.get("precip_in_hr"), vis_mi=p.get("vis_mi"),
                       cape=p.get("cape"), storm=p.get("weather_code") in (95, 96, 99))
+    if obs is not None and obs.dir_deg is None and cond.dir_deg is not None:
+        # No station with a usable direction answered (the race dock's is not
+        # used). Take the forecast's, so the offshore rule still has one.
+        obs.dir_deg = cond.dir_deg
+        log(f"wind direction taken from the {fc['source']} forecast: no station supplied one")
     lightning, lightning_line, lightning_gap = lightning_status(st, now.timestamp())
     snap = assess(SITE, cond, obs, nws["names"], now, forecast_source=fc["source"],
                   agreement=fc["agreement"], lightning=lightning)

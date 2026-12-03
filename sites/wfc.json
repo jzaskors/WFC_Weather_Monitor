@@ -72,11 +72,11 @@
       "limits": { "wind_caution": 16, "wind_stop": 22, "gust_caution": 21, "gust_stop": 25 } }
   ],
 
-  "observation_note": "Every station below that is switched on is read on every run and blended by its weight. Sustained wind and direction are weighted averages. The gust is a weighted average too, but never lower than the strongest gust at a station marked harbor. backup_for = a second route to a station already listed, used only when that station does not answer.",
+  "observation_note": "Every station below that is switched on is read on every run and blended by its weight. Sustained wind and direction are weighted averages. ignore_direction = use the station's wind speed and gusts but not its direction (the race dock swings on its mooring). The gust is a weighted average too, but never lower than the strongest gust at a station marked harbor. backup_for = a second route to a station already listed, used only when that station does not answer.",
   "observation_sources": [
-    { "id": "wfc_tempest", "type": "tempest", "label": "WFC dock (Tempest)",
+    { "id": "wfc_tempest", "type": "tempest", "label": "WFC race dock (Tempest)",
       "station_id": 238215, "auth": "token",
-      "weight": 1.0, "harbor": true,
+      "weight": 1.0, "harbor": true, "ignore_direction": true,
       "lightning": true, "device_id": 1264385,
       "exposure_offset_kn": 0, "max_age_min": 15, "has_live_gust": true,
       "enabled": true,
