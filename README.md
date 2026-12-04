@@ -105,7 +105,7 @@ Go to the **Actions** tab, pick a workflow on the left, then **Run workflow**.
 | Workflow | What it does |
 |---|---|
 | **Conditions report (test email)** | Emails the full current picture, including the outlook. Leave "to" blank for the staff list or type one address |
-| **Storm briefing (preview or backtest)** | Sends a preview briefing. Leave "Send to" blank for the briefing list. Tick "backtest" to replay the past year instead |
+| **Storm briefing (preview or backtest)** | Sends a preview briefing. Leave "Send to" blank for the briefing list, or tick "manager only". Tick "backtest" to replay the past year instead |
 | **Monitor dry run** | Runs the whole check and logs the calls without emailing anyone |
 | **Station check** | Lists every station side by side with its reading |
 | **Tempest check**, **Sagamore check** | Tests one station |

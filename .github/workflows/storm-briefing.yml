@@ -12,6 +12,10 @@ on:
         description: "Send to (leave blank for the briefing list)"
         required: false
         default: ""
+      manager_only:
+        description: "Send the preview to the manager only (ignored if Send to is filled in)"
+        type: boolean
+        default: false
       backtest:
         description: "Backtest the past year instead of sending a preview"
         type: boolean
@@ -35,7 +39,7 @@ jobs:
           SMTP_PASS:       ${{ secrets.SMTP_PASS }}
           EMAIL_FROM:      ${{ secrets.EMAIL_FROM }}
           EMAIL_TO:        ${{ secrets.EMAIL_TO }}
-          BRIEFING_TO:     ${{ inputs.to || secrets.BRIEFING_TO }}
+          BRIEFING_TO:     ${{ inputs.to || (inputs.manager_only && secrets.MANAGER_TO) || secrets.BRIEFING_TO }}
           TEMPEST_TOKEN:   ${{ secrets.TEMPEST_TOKEN }}
           EMAIL_FROM_NAME: ${{ secrets.EMAIL_FROM_NAME }}
           EMAIL_REPLY_TO:  ${{ secrets.EMAIL_REPLY_TO }}

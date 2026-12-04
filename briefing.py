@@ -525,8 +525,13 @@ def build_bullets(an: dict, cfg: dict, now: datetime) -> tuple:
     under = [m for m in an["per_model"] if not m["hours_over"]]
     d = compass(ev["dir"])
     grange = gust_range(ev)
-    head = (f"{ev['level_name']}: {d} wind in West Harbor, {fmt_when(ev['start'], now)} to "
-            f"{fmt_when(ev['end'], now)}" + (f", {grange}" if grange else ""))
+    # A window that runs to the last forecast hour has not ended: the models
+    # simply stop there. Say so instead of printing a made-up end time.
+    open_end = ev["i1"] >= len(an["times"]) - 1
+    last = fmt_when(an["times"][-1], now)
+    span = (f"from {fmt_when(ev['start'], now)}" if open_end else
+            f"{fmt_when(ev['start'], now)} to {fmt_when(ev['end'], now)}")
+    head = f"{ev['level_name']}: {d} wind in West Harbor, {span}" + (f", {grange}" if grange else "")
     sb = secure_by(ev["start"], cfg["lead_hours"])
     mid = f"{r(ev['peak_kn'])} kn sustained" + (f", gusts {r(ev['peak_gust_kn'])}" if ev["peak_gust_kn"] else "")
     top = f"{r(ev['top_model_kn'])} kn sustained" + (f", gusts {r(ev['top_model_gust_kn'])}"
@@ -545,13 +550,17 @@ def build_bullets(an: dict, cfg: dict, now: datetime) -> tuple:
         f"Plan for the strongest.",
         f"Level: {ev['level_name']}, because {why}.",
         f"Starts: {fmt_when(ev['start'], now)} (first hour the models agree on it).",
-        f"Peaks: {fmt_when(ev['peak_time'], now)}.",
-        f"Ends: {fmt_when(ev['end'], now)}, after about {ev['hours']} hours.",
     ]
+    if open_end:
+        bullets.append(f"Peak and end: not known yet. The forecast only reaches {last} and the wind is still "
+                       f"at briefing level then. Later briefings will fill this in.")
+    else:
+        bullets.append(f"Peaks: {fmt_when(ev['peak_time'], now)}.")
+        bullets.append(f"Ends: {fmt_when(ev['end'], now)}, after about {ev['hours']} hours.")
     wave = ev["wave_ft"]
     if wave is not None:
         flag = " That is above your flag level." if wave >= cfg["wave_flag_ft"] else ""
-        bullets.append(f"Waves in West Harbor: about {wave:.1f} ft at the peak, estimated from wind and "
+        bullets.append(f"Waves in West Harbor: about {wave:.1f} ft {'in the hours forecast so far' if open_end else 'at the peak'}, estimated from wind and "
                        f"open water to the {d}.{flag}")
     agree = f"Model agreement: {len(over)} of {n_models} models reach briefing level"
     if under:
@@ -577,8 +586,11 @@ def build_bullets(an: dict, cfg: dict, now: datetime) -> tuple:
 # ============================================================================
 def render_png(an: dict, cfg: dict, now: datetime, headline: str, tag: str = "",
                cur: Optional[dict] = None) -> Optional[bytes]:
+    """The briefing chart. Drawn narrow and tall with large type, because it
+    is mostly read on a phone, where the picture is only about 3.5 inches wide."""
     try:
         import io
+        import textwrap
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
@@ -590,120 +602,149 @@ def render_png(an: dict, cfg: dict, now: datetime, headline: str, tag: str = "",
     NAVY, RED, MIST = "#071D49", "#C10016", "#C0CFD7"
     INK, MUTED, GRID, BG = "#14212b", "#5a6b78", "#e3e8ec", "#ffffff"
     WIND, GUST, BAND, WAVE = "#1a66ad", "#cf6310", "#d5e3ef", "#7fa8c9"
+    F_BIG, F, F_SMALL = 12.5, 10.5, 9.5          # points, on a 4.6 inch wide picture
     times, thr, gthr = an["times"], cfg.get("wind_kn"), cfg.get("gust_kn")
     x = [(t - times[0]).total_seconds() / 3600 for t in times]
+    span = x[-1] - x[0]
     num = lambda s: [float("nan") if v is None else v for v in s]
 
-    fig = plt.figure(figsize=(8, 6.4), dpi=150, facecolor=BG)
-    gs = fig.add_gridspec(3, 1, height_ratios=[0.55, 3.0, 1.15], hspace=0.34,
-                          left=0.08, right=0.975, top=0.985, bottom=0.085)
+    head_lines = textwrap.wrap(headline, 50)[:3]
+    h_head = 0.62 + 0.2 * len(head_lines)
+    W, H = 4.6, h_head + 6.82
+    fig = plt.figure(figsize=(W, H), dpi=220, facecolor=BG)
+    L, R = 0.115, 0.965                            # left and right edges of the plots
 
-    ax = fig.add_subplot(gs[0]); ax.axis("off"); ax.set_xlim(0, 1); ax.set_ylim(0, 1)
-    ax.add_patch(Rectangle((0, 0), 1, 1, color=NAVY, transform=ax.transAxes, clip_on=False))
-    ax.add_patch(Rectangle((0, 0), 0.012, 1, color=RED, transform=ax.transAxes, clip_on=False))
-    ax.text(0.035, 0.66, "WFC STORM BRIEFING", color="#ffffff", fontsize=14, fontweight="bold", va="center")
-    ax.text(0.035, 0.26, headline[:98], color="#dfe7ee", fontsize=8.4, va="center")
+    def box(top_in, height_in, left=L, right=R):
+        return fig.add_axes([left, 1 - (top_in + height_in) / H, right - left, height_in / H])
+
+    # ---- header band ----
+    ax = box(0, h_head, 0, 1); ax.axis("off"); ax.set_xlim(0, 1); ax.set_ylim(0, h_head)
+    ax.add_patch(Rectangle((0, 0), 1, h_head, color=NAVY))
+    ax.add_patch(Rectangle((0, 0), 0.018, h_head, color=RED))
+    ax.text(0.05, h_head - 0.27, "WFC STORM BRIEFING", color="#ffffff", fontsize=14.5, fontweight="bold", va="center")
     if tag:
-        ax.text(0.965, 0.66, tag, color="#ffd9a8", fontsize=10, fontweight="bold", va="center", ha="right")
+        ax.text(0.965, h_head - 0.27, tag, color="#ffd9a8", fontsize=F_SMALL, fontweight="bold", va="center", ha="right")
+    for i, ln in enumerate(head_lines):
+        ax.text(0.05, h_head - 0.56 - 0.2 * i, ln, color="#dfe7ee", fontsize=F, va="center")
 
-    ax = fig.add_subplot(gs[1]); ax.set_facecolor(BG)
+    # ---- wind ----
+    top = h_head + 1.0
+    ax = box(top, 3.3); ax.set_facecolor(BG)
     top_val = max([v for v in an["hi"] + an["gust"] if v is not None] + [(gthr or thr or 20) + 6])
     ymax = math.ceil((top_val + 5) / 5) * 5
     ax.set_xlim(x[0], x[-1]); ax.set_ylim(0, ymax)
     for ev in an["events"]:
-        ax.axvspan(x[ev["i0"]], x[ev["i1"]] + 1, color="#fbeaea", zorder=0)
-        ax.text((x[ev["i0"]] + x[ev["i1"]] + 1) / 2, ymax * 0.985,
-                f"{str(ev.get('level_name') or 'storm').upper()} WINDOW", color=RED,
-                fontsize=7.2, fontweight="bold", ha="center", va="top")
+        x0, x1 = x[ev["i0"]], min(x[ev["i1"]] + 1, x[-1])
+        ax.axvspan(x0, x1, color="#fbe3e3", zorder=0)
+        mid = (x0 + x1) / 2                        # keep the label inside the plot at either edge
+        ha = "right" if mid > x[-1] - span * 0.16 else "left" if mid < x[0] + span * 0.16 else "center"
+        at = x[-1] - span * 0.01 if ha == "right" else x[0] + span * 0.01 if ha == "left" else mid
+        ax.text(at, ymax * 0.985, f"{str(ev.get('level_name') or 'storm').upper()}\n{fmt_when(ev['start'], now)}",
+                color=RED, fontsize=F_SMALL, fontweight="bold", ha=ha, va="top", linespacing=1.15, zorder=9,
+                bbox=dict(boxstyle="square,pad=0.1", fc="#fbe3e3", ec="none"))
     for y in range(10, int(ymax), 10):
         ax.axhline(y, color=GRID, lw=0.8, zorder=1)
     ax.fill_between(x, num(an["lo"]), num(an["hi"]), color=BAND, zorder=2, lw=0)
-    ax.plot(x, num(an["gust"]), color=GUST, lw=1.6, ls=(0, (4, 2)), zorder=4)
-    ax.plot(x, num(an["wind"]), color=WIND, lw=2.2, zorder=5)
+    ax.plot(x, num(an["gust"]), color=GUST, lw=2.0, ls=(0, (4, 2)), zorder=4)
+    ax.plot(x, num(an["wind"]), color=WIND, lw=2.6, zorder=5)
+
+    # level lines, labelled on whichever side of the chart is quieter
+    third = max(len(x) // 3, 1)
+    peak = lambda seg: max([v for s_ in (an["hi"], an["gust"]) for v in s_[seg] if v is not None] + [0])
+    left_side = peak(slice(0, third)) <= peak(slice(len(x) - third, len(x)))
+    lx, lha = (x[0] + span * 0.02, "left") if left_side else (x[-1] - span * 0.02, "right")
+    name1 = cfg.get("level_name", "Briefing")
+    lines = []
     if thr is not None:
-        ax.axhline(thr, color=INK, lw=0.9, ls=(0, (5, 3)), zorder=3)
-        ax.text(x[-1] - 0.4, thr + ymax * 0.012, f"Briefing level: {thr:g} kn sustained", color=INK,
-                fontsize=7.2, ha="right", va="bottom")
+        lines.append((thr, f"{name1}: {thr:g} kn sustained", INK, (0, (5, 3))))
     if gthr is not None:
-        ax.axhline(gthr, color=INK, lw=0.9, ls=(0, (1.5, 2.5)), zorder=3)
-        ax.text(x[-1] - 0.4, gthr + ymax * 0.012, f"Briefing level: {gthr:g} kn gusts", color=INK,
-                fontsize=7.2, ha="right", va="bottom")
-    for L in cfg.get("levels") or []:            # the higher levels, where the chart reaches them
-        if L.get("gust_kn") is not None and L["gust_kn"] < ymax:
-            ax.axhline(L["gust_kn"], color=RED, lw=0.7, ls=(0, (1.5, 2.5)), zorder=3)
-            ax.text(x[-1] - 0.4, L["gust_kn"] + ymax * 0.012,
-                    f"{L.get('name', 'Level')}: {L['gust_kn']:g} kn gusts", color=RED,
-                    fontsize=7.2, ha="right", va="bottom")
-    # what the dock station reads right now, at the left edge
+        lines.append((gthr, f"{name1}: gusts {gthr:g} kn", INK, (0, (1.5, 2.5))))
+    for Lv in cfg.get("levels") or []:             # the higher levels, where the chart reaches them
+        if Lv.get("gust_kn") is not None and Lv["gust_kn"] < ymax - 2:
+            lines.append((Lv["gust_kn"], f"{Lv.get('name', 'Level')}: gusts {Lv['gust_kn']:g} kn", RED, (0, (1.5, 2.5))))
+    for yv, label, color, ls in lines:
+        ax.axhline(yv, color=color, lw=1.0, ls=ls, zorder=3)
+        ax.text(lx, yv + ymax * 0.008, label, color=color, fontsize=F_SMALL, ha=lha, va="bottom", zorder=6,
+                bbox=dict(boxstyle="square,pad=0.12", fc=BG, ec="none", alpha=0.85))
+
+    # what the dock station reads right now: markers on the left edge, words above the chart
+    dock_text = ""
     if cur and not cur.get("error") and cur.get("wind_kn") is not None:
-        ax.plot([x[0]], [cur["wind_kn"]], "o", ms=7, mfc=BG, mec=WIND, mew=2, zorder=7, clip_on=False)
-        label = f"Dock now: {r(cur['wind_kn'])} kn"
+        ax.plot([x[0]], [cur["wind_kn"]], "o", ms=8, mfc=BG, mec=WIND, mew=2.2, zorder=7, clip_on=False)
+        dock_text = f"Race dock now: {r(cur['wind_kn'])} kn"
         if cur.get("gust_kn") is not None:
-            ax.plot([x[0]], [cur["gust_kn"]], "D", ms=6, mfc=BG, mec=GUST, mew=2, zorder=7, clip_on=False)
-            label += f", gust {r(cur['gust_kn'])}"
-        ax.annotate(label, xy=(x[0], max(cur["wind_kn"], cur.get("gust_kn") or 0)),
-                    xytext=(8, 10), textcoords="offset points", color=INK, fontsize=7.4, fontweight="bold",
-                    va="bottom", ha="left", zorder=8,
-                    bbox=dict(boxstyle="round,pad=0.25", fc=BG, ec=MIST, lw=0.8))
-    # day dividers and labels
+            ax.plot([x[0]], [cur["gust_kn"]], "D", ms=7, mfc=BG, mec=GUST, mew=2.2, zorder=7, clip_on=False)
+            dock_text += f", gusts {r(cur['gust_kn'])}"
+
+    # time axis: a tick at each midnight and noon
     ticks, labels = [], []
     for xi, t in zip(x, times):
         if t.hour == 0:
-            ax.axvline(xi, color=MIST, lw=1.0, zorder=1)
-        if t.hour % 6 == 0:
+            ax.axvline(xi, color=MIST, lw=1.1, zorder=1)
+        if t.hour % 12 == 0 and x[0] + span * 0.03 < xi < x[-1] - span * 0.03:
             ticks.append(xi)
-            labels.append(t.strftime("%a\n12 AM") if t.hour == 0 else t.strftime("%-I %p"))
-    ax.set_xticks(ticks); ax.set_xticklabels(labels, fontsize=7.4, color=INK)
-    ax.set_yticks(range(0, int(ymax) + 1, 10))
-    ax.set_yticklabels([f"{v}" if v < ymax - 9 else f"{v} kn" for v in range(0, int(ymax) + 1, 10)],
-                       fontsize=7.4, color=MUTED)
-    ax.tick_params(length=0)
-    for s in ax.spines.values():
-        s.set_visible(False)
-    # direction arrows every 6 hours (arrow points where the wind is going)
+            labels.append(t.strftime("12 AM\n%a") if t.hour == 0 else "noon")
+    ax.set_xticks(ticks); ax.set_xticklabels(labels, fontsize=F_SMALL, color=INK, linespacing=1.2)
+    for lab in ax.get_xticklabels():
+        if "\n" in lab.get_text():
+            lab.set_fontweight("bold")
+    yt = list(range(0, int(ymax) + 1, 10))
+    ax.set_yticks(yt); ax.set_yticklabels([str(v) for v in yt], fontsize=F_SMALL, color=MUTED)
+    ax.text(-0.105, 1.0, "kn", color=MUTED, fontsize=F_SMALL, transform=ax.transAxes, va="center")
+    ax.tick_params(length=0, pad=5)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    # wind direction every 12 hours (the arrow points where the wind is going)
+    aspect = (ymax / span) * ((R - L) * W / 3.3)   # data units of y per x, so arrows keep their angle
     for xi, t, d in zip(x, times, an["dir"]):
-        if t.hour % 6 == 3 and d is not None and x[0] + 1 < xi < x[-1] - 1:
+        if t.hour % 12 == 6 and d is not None and x[0] + span * 0.04 < xi < x[-1] - span * 0.04:
             to = math.radians((d + 180) % 360)
-            L = (x[-1] - x[0]) * 0.016
-            dx, dy = math.sin(to) * L, math.cos(to) * L * (ymax / (x[-1] - x[0])) * 2.3
-            ax.annotate("", xy=(xi + dx, ymax * 0.085 + dy), xytext=(xi - dx, ymax * 0.085 - dy),
-                        arrowprops=dict(arrowstyle="-|>", color=NAVY, lw=1.1, mutation_scale=8), zorder=6)
-            ax.text(xi, ymax * 0.008, compass(d), color=MUTED, fontsize=6.4, ha="center", va="bottom", zorder=6)
-    ax.text(0.0, 1.085, "WIND IN WEST HARBOR", color=NAVY, fontsize=8.6, fontweight="bold",
-            va="bottom", transform=ax.transAxes)
-    key = [(WIND, "sustained, model consensus", "-"), (GUST, "gusts, model consensus", (0, (4, 2)))]
-    for i, (c, lab, ls) in enumerate(key):
-        x0 = 0.0 + i * 0.3
-        ax.plot([x0, x0 + 0.035], [1.035, 1.035], color=c, lw=2, ls=ls, transform=ax.transAxes, clip_on=False)
-        ax.text(x0 + 0.045, 1.035, lab, color=INK, fontsize=7.2, va="center", transform=ax.transAxes)
-    ax.add_patch(Rectangle((0.6, 1.02), 0.035, 0.03, color=BAND, transform=ax.transAxes, clip_on=False))
-    ax.text(0.645, 1.035, "range across all models", color=INK, fontsize=7.2, va="center", transform=ax.transAxes)
+            half = span * 0.026
+            dx, dy = math.sin(to) * half, math.cos(to) * half * aspect
+            ax.annotate("", xy=(xi + dx, ymax * 0.105 + dy), xytext=(xi - dx, ymax * 0.105 - dy),
+                        arrowprops=dict(arrowstyle="-|>", color=NAVY, lw=1.5, mutation_scale=11), zorder=6)
+            ax.text(xi, ymax * 0.012, compass(d), color=NAVY, fontsize=F_SMALL - 1, ha="center", va="bottom", zorder=6)
+    # title, dock reading and key above the chart
+    fig.text(L, 1 - (h_head + 0.27) / H, "WIND IN WEST HARBOR", color=NAVY, fontsize=F_BIG, fontweight="bold", va="center")
+    if dock_text:
+        fig.text(L, 1 - (h_head + 0.52) / H, dock_text, color=INK, fontsize=F, fontweight="bold", va="center")
+    ky = 1 - (h_head + 0.78) / H
+    for kx, tx, color, lab, ls in ((L, 0.2, WIND, "sustained", "-"), (0.405, 0.49, GUST, "gusts", (0, (4, 2)))):
+        fig.add_artist(plt.Line2D([kx, kx + 0.07], [ky, ky], color=color, lw=2.4, ls=ls))
+        fig.text(tx, ky, lab, color=INK, fontsize=F_SMALL, va="center")
+    fig.patches.append(Rectangle((0.62, ky - 0.005), 0.06, 0.01, color=BAND, transform=fig.transFigure))
+    fig.text(0.695, ky, "range of models", color=INK, fontsize=F_SMALL, va="center")
 
-    ax = fig.add_subplot(gs[2]); ax.set_facecolor(BG)
+    # ---- waves ----
+    top2 = top + 3.3 + 1.0
+    ax = box(top2, 0.9); ax.set_facecolor(BG)
     wv = num(an["wave"])
     wmax = max([v for v in an["wave"] if v is not None] + [cfg["wave_flag_ft"] + 0.5])
-    ax.set_xlim(x[0], x[-1]); ax.set_ylim(0, math.ceil(wmax + 0.6))
+    wtop = math.ceil(wmax + 0.4)
+    ax.set_xlim(x[0], x[-1]); ax.set_ylim(0, wtop)
     for ev in an["events"]:
-        ax.axvspan(x[ev["i0"]], x[ev["i1"]] + 1, color="#fbeaea", zorder=0)
+        ax.axvspan(x[ev["i0"]], min(x[ev["i1"]] + 1, x[-1]), color="#fbe3e3", zorder=0)
     ax.fill_between(x, 0, wv, color=WAVE, zorder=2, lw=0)
-    ax.axhline(cfg["wave_flag_ft"], color=INK, lw=0.9, ls=(0, (5, 3)), zorder=3)
-    ax.text(x[-1] - 0.4, cfg["wave_flag_ft"] + 0.06, f"Flag level: {cfg['wave_flag_ft']:g} ft", color=INK,
-            fontsize=7.2, ha="right", va="bottom")
+    ax.axhline(cfg["wave_flag_ft"], color=INK, lw=1.0, ls=(0, (5, 3)), zorder=3)
+    ax.text(lx, cfg["wave_flag_ft"] + wtop * 0.03, f"Flag level: {cfg['wave_flag_ft']:g} ft", color=INK,
+            fontsize=F_SMALL, ha=lha, va="bottom")
     for xi, t in zip(x, times):
         if t.hour == 0:
-            ax.axvline(xi, color=MIST, lw=1.0, zorder=1)
-    ax.set_xticks(ticks); ax.set_xticklabels([l.split("\n")[-1] for l in labels], fontsize=7.4, color=INK)
-    yt = list(range(0, int(math.ceil(wmax + 0.6)) + 1))
-    ax.set_yticks(yt); ax.set_yticklabels([f"{v}" if v != yt[-1] else f"{v} ft" for v in yt], fontsize=7.4, color=MUTED)
-    ax.tick_params(length=0)
-    for s in ax.spines.values():
-        s.set_visible(False)
-    ax.text(0.0, 1.06, "WAVE HEIGHT IN WEST HARBOR", color=NAVY, fontsize=8.6, fontweight="bold",
-            va="bottom", transform=ax.transAxes)
-    ax.text(0.36, 1.07, "rough estimate from forecast wind and open-water distance", color=MUTED,
-            fontsize=7.2, va="bottom", transform=ax.transAxes)
-    fig.text(0.08, 0.02, f"Point forecasts for the WFC dock from {len(an['per_model'])} models. "
-             f"Prepared {now.strftime('%a %b %-d, %-I:%M %p')}.", color=MUTED, fontsize=6.8, va="bottom")
+            ax.axvline(xi, color=MIST, lw=1.1, zorder=1)
+    ax.set_xticks(ticks); ax.set_xticklabels([l.split("\n")[-1] for l in labels], fontsize=F_SMALL, color=INK)
+    for lab in ax.get_xticklabels():
+        if lab.get_text() != "noon":
+            lab.set_fontweight("bold")
+    wt = list(range(0, int(wtop) + 1))
+    ax.set_yticks(wt); ax.set_yticklabels([str(v) for v in wt], fontsize=F_SMALL, color=MUTED)
+    ax.text(-0.105, 1.0, "ft", color=MUTED, fontsize=F_SMALL, transform=ax.transAxes, va="center")
+    ax.tick_params(length=0, pad=5)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    fig.text(L, 1 - (top2 - 0.3) / H, "WAVES IN WEST HARBOR", color=NAVY, fontsize=F_BIG, fontweight="bold", va="center")
+    fig.text(R, 1 - (top2 - 0.3) / H, "rough estimate", color=MUTED, fontsize=F_SMALL, va="center", ha="right")
+    fig.text(L, 0.012, f"Forecast for the dock from {len(an['per_model'])} models. "
+             f"Prepared {now.strftime('%a %b %-d, %-I:%M %p')}.", color=MUTED, fontsize=8.5, va="bottom")
     buf = io.BytesIO()
     fig.savefig(buf, format="png", facecolor=BG)
     plt.close(fig)
@@ -735,25 +776,27 @@ def build_email(headline, bullets, assets, an, cfg, now, has_image, note="") -> 
          f'<p style="margin:0 0 10px;font-size:17px"><b>{esc(headline)}</b></p>',
          '<ul style="margin:0 0 14px;padding-left:20px">' + "".join(f"<li>{esc(b)}</li>" for b in bullets) + "</ul>"]
     if has_image:
-        h.append('<img src="cid:conditions" width="640" alt="Forecast wind and estimated wave height in West Harbor" '
-                 'style="width:100%;max-width:640px;height:auto;border:1px solid #ddd;border-radius:6px;margin:4px 0 10px">')
+        h.append('<img src="cid:conditions" width="460" alt="Forecast wind and estimated wave height in West Harbor" '
+                 'style="display:block;width:100%;max-width:460px;height:auto;border:1px solid #ddd;border-radius:6px;margin:4px 0 10px">')
     if assets:
-        h.append('<p style="margin:10px 0 4px"><b>Secure before it arrives</b></p>'
-                 '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:14px">' +
-                 "".join(f'<tr><td style="padding:6px 8px;border-top:1px solid #e3e8ec;white-space:nowrap;'
-                         f'vertical-align:top"><b>{esc(l)}</b></td><td style="padding:6px 8px;border-top:1px solid #e3e8ec">'
-                         f'{esc(a)}</td></tr>' for l, a in assets) + "</table>")
-    h.append('<p style="margin:14px 0 4px"><b>Model by model</b></p>'
-             '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px">'
-             '<tr style="color:#555"><td style="padding:4px 10px 4px 0">Model</td><td style="padding:4px 10px">Peak sustained</td>'
-             '<td style="padding:4px 10px">Peak gust</td><td style="padding:4px 10px">Hours at briefing level</td>'
-             '<td style="padding:4px 10px">First hour</td></tr>' +
-             "".join(f'<tr><td style="padding:4px 10px 4px 0;border-top:1px solid #e3e8ec"><b>{esc(n)}</b></td>'
-                     f'<td style="padding:4px 10px;border-top:1px solid #e3e8ec">{esc(p)} kn</td>'
-                     f'<td style="padding:4px 10px;border-top:1px solid #e3e8ec">{esc(g)} kn</td>'
-                     f'<td style="padding:4px 10px;border-top:1px solid #e3e8ec">{esc(hh)}</td>'
-                     f'<td style="padding:4px 10px;border-top:1px solid #e3e8ec">{esc(f)}</td></tr>'
-                     for n, p, g, hh, f in rows) + "</table>")
+        h.append('<p style="margin:14px 0 2px;font-size:16px"><b>Secure before it arrives</b></p>' +
+                 "".join('<div style="padding:9px 0 9px;border-top:1px solid #e3e8ec">'
+                         f'<div style="font-weight:bold;margin:0 0 2px">{esc(l)}</div>'
+                         f'<div style="color:#333">{esc(a)}</div></div>' for l, a in assets))
+    cell = "padding:6px 6px;border-top:1px solid #e3e8ec"
+    h.append('<p style="margin:16px 0 4px;font-size:16px"><b>Model by model</b></p>'
+             '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:14px">'
+             '<tr style="color:#555;font-size:12px"><td style="padding:4px 6px 4px 0">Model</td>'
+             '<td style="padding:4px 6px">Wind</td><td style="padding:4px 6px">Gust</td>'
+             '<td style="padding:4px 6px">Hours over</td><td style="padding:4px 6px">From</td></tr>' +
+             "".join(f'<tr><td style="{cell};padding-left:0"><b>{esc(n)}</b></td>'
+                     f'<td style="{cell};white-space:nowrap">{esc(p)} kn</td>'
+                     f'<td style="{cell};white-space:nowrap">{esc(g) + " kn" if g != "–" and g != "—" else "—"}</td>'
+                     f'<td style="{cell}">{esc(hh)}</td>'
+                     f'<td style="{cell}">{esc(f)}</td></tr>'
+                     for n, p, g, hh, f in rows) + "</table>"
+             '<p style="margin:4px 0 0;font-size:12px;color:#777">Peak sustained wind and peak gust in the '
+             'forecast, hours at briefing level, and the first hour it gets there.</p>')
     if note:
         h.append(f'<p style="margin:12px 0 4px;padding:8px 10px;background:#fff4e5;border-left:4px solid #b87400;'
                  f'font-size:13px">{esc(note)}</p>')
