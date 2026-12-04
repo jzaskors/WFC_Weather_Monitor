@@ -138,7 +138,7 @@
     "updates_note": "For a storm already briefed, email again when: it steps up a level, forecast gusts rise by update_gust_kn, the start moves update_sooner_hours earlier, or NWS goes from nothing to a watch or from a watch to a warning. A day-before briefing always goes out at the first check inside daybefore_hours of the start. max_updates caps the rest.",
     "update_gust_kn": 8,
     "update_sooner_hours": 6,
-    "daybefore_hours": 30,
+    "daybefore_hours": 36,
     "max_updates": 4,
 
     "nws_note": "Active NWS alerts with exactly these names start a briefing on the next 10-minute run, whatever the models say. Gale Warnings are left out on purpose (too frequent); they are still listed in the email.",
