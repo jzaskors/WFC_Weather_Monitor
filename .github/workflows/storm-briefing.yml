@@ -16,6 +16,10 @@ on:
         description: "Send the preview to the manager only (ignored if Send to is filled in)"
         type: boolean
         default: false
+      no_email:
+        description: "Do not email: just print the briefing and save the chart"
+        type: boolean
+        default: false
       backtest:
         description: "Backtest the past year instead of sending a preview"
         type: boolean
@@ -46,6 +50,16 @@ jobs:
         run: |
           if [ "${{ inputs.backtest }}" = "true" ]; then
             python briefing.py --backtest
+          elif [ "${{ inputs.no_email }}" = "true" ]; then
+            python briefing.py --print
           else
             python briefing.py --preview
           fi
+      - name: Keep the chart
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: briefing-chart
+          path: briefing.png
+          if-no-files-found: ignore
+          retention-days: 7

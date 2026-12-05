@@ -52,7 +52,8 @@ Ways to run it
                                  past year, for a range of levels (no email)
   python briefing.py --preview   always email the current picture, marked
                                  PREVIEW; changes nothing
-  python briefing.py --print     print the analysis, send nothing
+  python briefing.py --print     print the analysis and save the chart as
+                                 briefing.png; send nothing
 
 State lives under the "briefing" key of state.json (monitor.py preserves it).
 """
@@ -1329,11 +1330,23 @@ def main(argv: list) -> int:
     for m in an["per_model"]:
         print(f"  {m['name']:<6} peak {r(m['peak_kn'])} kn, gust {r(m['peak_gust_kn'])} kn, "
               f"{m['hours_over']} h at briefing level")
+    for label, action in assets:
+        print(f"  [ ] {label}: {action}")
+    if note:
+        print("  NOTE:", note)
     if mode == "--print":
+        # No email. Save the chart beside the script so it can be picked up
+        # (the preview workflow uploads it as a run artifact).
+        png = render_png(an, cfg, now, headline, "", cur)
+        if png:
+            Path("briefing.png").write_bytes(png)
+            print("chart saved to briefing.png")
         return 0
 
     if mode == "--preview":
         png = render_png(an, cfg, now, headline, "PREVIEW", cur)
+        if png:
+            Path("briefing.png").write_bytes(png)
         text, html = build_email("PREVIEW (manual test). " + headline, bullets, assets, an, cfg, now,
                                  png is not None, note)
         ok = send(f"🧪 {tag} storm briefing (preview) — {now:%a %-I:%M %p}", text, html, png)
