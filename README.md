@@ -92,7 +92,7 @@ This is for protecting boats, moorings and docks, not for running programs. It c
 
 An NWS High Wind, Storm, Hurricane Force Wind, Tropical Storm or Hurricane watch or warning also triggers it.
 
-Each storm produces a **first notice**, a **day-before** email, an **update** only if the forecast gets materially worse or earlier, and a **stand-down**. The email gives the start, peak and end, the wind direction, an estimate of wave height in West Harbor, the current reading at the dock, and a chart of the models. Tide is not included.
+Each storm produces a **first notice**, a **day-before** email (22 to 36 hours ahead), an **update** only if the forecast gets materially worse or earlier, and a **stand-down** if it drops out of the forecast. A stand-down is only sent when the models have really dropped it: if they merely stop agreeing on the timing while two or more still reach briefing level, the system stays quiet and the day-before email says the models are split. The email gives the start, peak and end, the wind direction, an estimate of wave height in West Harbor, the current reading at the dock, and a chart of the models. Tide is not included.
 
 Tested against the past year, these levels found 13 storms, a little over one a month.
 

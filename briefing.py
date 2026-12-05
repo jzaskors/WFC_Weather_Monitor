@@ -1231,7 +1231,27 @@ def nws_window_event(sig: Optional[dict], an: dict) -> Optional[dict]:
 # ============================================================================
 # The decision: what, if anything, to send
 # ============================================================================
+def chart_from_log(log_path: str, out_path: str) -> int:
+    """Redraw the chart from the BRIEFING_JSON line of a --print run's log."""
+    text = Path(log_path).read_text(errors="replace")
+    line = [ln for ln in text.splitlines() if "BRIEFING_JSON " in ln][-1]
+    d = json.loads(line[line.index("BRIEFING_JSON ") + 14:])
+    _, cfg = load_config()
+    an = {k: d[k] for k in ("wind", "gust", "lo", "hi", "dir", "wave")}
+    an["times"] = [datetime.fromisoformat(t) for t in d["times"]]
+    an["events"] = [dict(e, start=datetime.fromisoformat(e["start"])) for e in d["events"]]
+    an["per_model"] = [None] * d["models"]
+    png = render_png(an, cfg, datetime.fromisoformat(d["now"]), d["headline"], "", d.get("cur"))
+    if not png:
+        return 1
+    Path(out_path).write_bytes(png)
+    print(f"wrote {out_path}")
+    return 0
+
+
 def main(argv: list) -> int:
+    if argv[:1] == ["--chart-from-log"]:
+        return chart_from_log(argv[1], argv[2])
     raw_site, cfg = load_config()
     tz = ZoneInfo(raw_site["timezone"])
     now = clock(tz)
@@ -1341,6 +1361,14 @@ def main(argv: list) -> int:
         if png:
             Path("briefing.png").write_bytes(png)
             print("chart saved to briefing.png")
+        r1 = lambda seq: [None if v is None else round(v, 1) for v in seq]
+        print("BRIEFING_JSON " + json.dumps({
+            "now": now.isoformat(timespec="minutes"), "headline": headline, "cur": cur,
+            "times": [t.isoformat(timespec="minutes") for t in an["times"]],
+            **{k: r1(an[k]) for k in ("wind", "gust", "lo", "hi", "dir", "wave")},
+            "events": [{"i0": e["i0"], "i1": e["i1"], "level_name": e.get("level_name"),
+                        "start": e["start"].isoformat(timespec="minutes")} for e in an["events"]],
+            "models": len(an["per_model"])}, separators=(",", ":")))
         return 0
 
     if mode == "--preview":
@@ -1411,7 +1439,28 @@ def main(argv: list) -> int:
         write_bstate(b)
     elif prev is not None:
         p_start, p_end = _t(prev.get("cur_start") or prev.get("start")), _t(prev.get("end"))
-        if p_start is not None and now < p_start:
+        holdouts = [m["name"] for m in an["per_model"] if m["hours_over"] >= 1]
+        if p_start is not None and now < p_start and len(holdouts) >= int(cfg.get("standdown_keep_models", 2)):
+            # The models no longer AGREE on it (usually they differ on timing), but
+            # some still reach briefing level. That is not an all-clear: say nothing,
+            # except that the promised day-before briefing still goes out, saying so.
+            if slot_due and in_daybefore_window(p_start, now, cfg) and not prev.get("daybefore"):
+                why = (f"Why you are getting this: this is the day-before briefing for the wind expected "
+                       f"{fmt_when(p_start, now)}. The models no longer agree on it, but {len(holdouts)} of "
+                       f"{len(an['per_model'])} still reach briefing level ({', '.join(holdouts)}), so treat it "
+                       f"as possible. The secure list from the first briefing still applies if you want to be safe.")
+                png = render_png(an, cfg, now, headline, "DAY BEFORE", cur)
+                text, html = build_email(f"Models now split on the wind expected {fmt_when(p_start, now)}. " + headline,
+                                         [why] + list(bullets), [], an, cfg, now, png is not None, note)
+                if send(f"⚠️ {tag} storm briefing — DAY BEFORE: models now split on {fmt_when(p_start, now)} wind",
+                        text, html, png) is not True:
+                    print("briefing: day-before email not sent; will retry on the next run")
+                    return 1
+                prev["daybefore"] = True
+            else:
+                print(f"briefing: no longer agreed, but {len(holdouts)} models still show it; holding, no stand-down")
+            b["sent"] = prev
+        elif p_start is not None and now < p_start:
             # briefed, and it has dropped out of the forecast before arriving
             png = render_png(an, cfg, now, headline, "STAND DOWN", cur)
             text, html = build_email("Stand down: the storm briefed earlier is no longer expected. " + headline,
