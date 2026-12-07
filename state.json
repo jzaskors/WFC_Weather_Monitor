@@ -2,7 +2,7 @@
   "version": 2,
   "lightning": null,
   "briefing": {
-    "slot": "2026-12-06-15",
+    "slot": "2026-12-07-06",
     "try_slot": null,
     "tries": 0,
     "sent": {
@@ -14,7 +14,7 @@
       "updates": 1,
       "nws_rank": 0,
       "daybefore": true,
-      "cur_start": "2026-12-07T04:00-05:00"
+      "cur_start": "2026-12-07T11:00-05:00"
     },
     "nws_ack": [],
     "nws_tries": 0
