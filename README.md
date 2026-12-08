@@ -175,3 +175,7 @@ Edit with the pencil, or upload the whole file. Do not paste from the file previ
 ## Limits of the system
 
 This assists the call. It does not make it. Station sensors fail, forecasts miss, and the lightning distance is the sensor's own estimate. Confirm lightning by eye and ear, apply the 30-30 rule, and when the water looks worse than the email says, trust the water.
+
+## West Harbor weather website
+
+`site/index.html` is a phone-first page with the HALT/CLEAR calls (staff words only), the blended wind and each station, the next 12 hours, a 3-day outlook and the storm briefing status. At the end of every WFC Weather Monitor run, `site_build.py` writes `data.json` beside it and the `website` job publishes both to GitHub Pages. It reads `status.json` and `state.json`, publishes a fixed list of fields (no station error text, no emails, nothing from secrets), and never changes a call. If it fails, alerts are unaffected. Outside operating hours it carries over the last reading, marked closed. One-time setup: Settings › Pages › Source: GitHub Actions.

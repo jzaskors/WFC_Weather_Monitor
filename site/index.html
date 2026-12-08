@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>West Harbor Weather</title>
+<meta name="description" content="Live wind, HALT/CLEAR calls, forecast and storm briefing status for The WaterFront Center, West Harbor, Oyster Bay.">
+<meta name="theme-color" content="#0b4f6e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* West Harbor Weather. Advisory only: this page never makes or changes a call. */
+:root{--sea:#0b4f6e;--ink:#0b1f2a;--mute:#4a5d68;--line:#d9e6ec;--pale:#f3f8fa;--halt:#c62828;--clear:#1b7f3b;--mag:#b0136f;--gustc:#9fc9dc}
+*{box-sizing:border-box;min-width:0}
+html{background:#e9f3f7}
+body{margin:0 auto;max-width:560px;background:#fff;color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;min-height:100vh}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
+h1{font-size:34px;font-weight:700}
+h2{font-size:24px;font-weight:700}
+a{color:#0b5f86}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.m{color:var(--mute);font-size:13px}
+header{background:var(--sea);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 16px}
+header .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+header .upd{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px}
+.dot{width:8px;height:8px;border-radius:50%;background:#7ee2a0;flex:none}
+.dot.stale{background:#ffb74d}
+section{padding:16px 18px 18px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+.calls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.call{border-radius:14px;padding:12px 12px 10px;color:#fff;display:flex;flex-direction:column;gap:2px}
+.call b{font-family:"Barlow Condensed",sans-serif;font-size:42px;line-height:1}
+.call span{font-size:13px}
+.call small{font-size:12px;opacity:.92}
+.call.HALT{background:var(--halt)}.call.CLEAR{background:var(--clear)}.call.closed{background:#6b7c86}
+.why{margin:8px 0 0;padding-left:18px;font-size:14px}
+.now{display:flex;gap:14px;align-items:center;margin-top:10px}
+.big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:64px;line-height:1}
+.box{background:var(--pale);border-radius:10px;padding:10px 12px;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline}
+.bar{height:6px;background:#dbe8ee;border-radius:3px;overflow:hidden}.bar i{display:block;height:6px;background:var(--sea)}
+.hrs{position:relative;height:160px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;margin-top:10px}
+.hrs .col{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute)}
+.hrs .g{width:100%;background:var(--gustc);border-radius:4px 4px 0 0;display:flex;align-items:flex-end}
+.hrs .g.over{background:#e7a3a3}
+.hrs .w{width:100%;background:var(--sea);border-radius:3px 3px 0 0}
+.hl{position:absolute;left:0;right:0;border-top:2px dashed var(--halt)}
+.hl span{position:absolute;right:0;top:-17px;font-size:11px;font-weight:600;color:var(--halt);background:#fff;padding:0 2px}
+.tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;font-size:11px;text-align:center;color:var(--mute);margin-top:2px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:8px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px}
+.day{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.day .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.trio div div:first-child{font-size:12px;color:var(--mute)}
+.trio div div:last-child{font-weight:600}
+.hot{color:var(--halt)}
+.brief{border-radius:12px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.brief.quiet{background:#eef7f1}.brief.quiet b{color:#14663a}
+.brief.storm{background:#fdecec}.brief.storm b{color:var(--halt)}
+ul.plain{margin:6px 0 0;padding-left:18px}
+footer{background:var(--sea);color:#dcebf2;padding:16px 18px calc(22px + env(safe-area-inset-bottom));font-size:12px;display:flex;flex-direction:column;gap:6px}
+.err{padding:24px 18px}
+</style>
+</head>
+<body>
+<header>
+<div class="top"><h1>West Harbor Weather</h1><span style="font-size:13px;opacity:.85">WFC</span></div>
+<div class="upd"><span class="dot" id="dot"></span><span id="upd">Loading the latest reading…</span></div>
+</header>
+<main id="app"></main>
+<footer>
+<span>Advisory. This page shows what the WFC weather monitor read; it does not make the call. Confirm lightning by eye and ear.</span>
+<span>The WaterFront Center · West Harbor, Oyster Bay</span>
+</footer>
+<script>
+{
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R = v => v == null ? '–' : Math.round(v);
+const COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const cmp = d => d == null ? '' : COMPASS[Math.round(((d % 360) / 22.5)) % 16];
+const TZ = 'America/New_York';
+const fmtT = (d, o) => new Intl.DateTimeFormat('en-US', Object.assign({timeZone: TZ}, o)).format(d);
+const clock = d => fmtT(d, {hour: 'numeric', minute: '2-digit'});
+const hr = d => fmtT(d, {hour: 'numeric'}).replace(' AM', 'a').replace(' PM', 'p');
+const dayName = d => fmtT(d, {weekday: 'short', month: 'short', day: 'numeric'});
+const dayKey = d => fmtT(d, {year: 'numeric', month: '2-digit', day: '2-digit'});
+const hourOf = d => +fmtT(d, {hour: 'numeric', hour12: false}) % 24;
+
+function compassSvg(dir, arcs) {
+  const P = (a, r) => [70 + r * Math.sin(a * Math.PI / 180), 70 - r * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(1));
+  const wedges = (arcs || []).map(a => {
+    const s = P(a.from, 58), e = P(a.to, 58), span = ((a.to - a.from) % 360 + 360) % 360;
+    return `<path d="M70 70 L${s} A58 58 0 ${span > 180 ? 1 : 0} 1 ${e} Z" fill="#b0136f" fill-opacity=".16"/>`;
+  }).join('');
+  const arrow = dir == null ? '' : `<g transform="rotate(${dir} 70 70)"><line x1="70" y1="16" x2="70" y2="58" stroke="#0b4f6e" stroke-width="5" stroke-linecap="round"/><path d="M60 50 L70 66 L80 50 Z" fill="#0b4f6e"/></g>`;
+  return `<svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Compass: wind from ${esc(cmp(dir))}, offshore sector shaded" style="flex:none">
+<circle cx="70" cy="70" r="58" fill="#e9f3f7" stroke="#9fbfcd" stroke-width="1.5"/>${wedges}
+<text x="70" y="25" text-anchor="middle" font-size="12" font-weight="600" fill="#0b1f2a">N</text><text x="121" y="74" text-anchor="middle" font-size="12" fill="#4a5d68">E</text>
+<text x="70" y="124" text-anchor="middle" font-size="12" fill="#4a5d68">S</text><text x="19" y="74" text-anchor="middle" font-size="12" fill="#4a5d68">W</text>${arrow}</svg>`;
+}
+
+function callsPart(s) {
+  if (!s) return `<section><h2>Activity calls</h2><p class="m">No reading from the monitor yet.</p></section>`;
+  const tiles = s.activities.map(a => {
+    const L = a.limits || {};
+    const line = `HALT at ${R(L.wind_halt)} kn, gusts ${R(L.gust_halt)}`;
+    return `<div class="call ${s.closed ? 'closed' : esc(a.word)}"><span><b style="font-size:13px;font-family:Inter,sans-serif;font-weight:600">${esc(a.label)}</b></span>
+<b>${s.closed ? 'CLOSED' : esc(a.word)}</b><small>${esc(line)}</small></div>`;
+  }).join('');
+  const why = s.closed ? [] : s.activities.filter(a => a.word === 'HALT' && a.reasons.length)
+    .map(a => `<li><b>${esc(a.label)}:</b> ${a.reasons.map(esc).join('; ')}</li>`);
+  const notes = [];
+  if (s.closed) notes.push('Outside operating hours. Calls start again at opening.');
+  else notes.push('The calls staff were last told.');
+  notes.push(s.lightning ? `Lightning ${R(s.lightning.distance_mi)} mi away, ${R(s.lightning.minutes_ago)} min ago.` : 'No lightning within 3 mi.');
+  notes.push(s.nws_alerts.length ? 'NWS: ' + s.nws_alerts.map(esc).join(', ') + '.' : 'No NWS marine alerts.');
+  return `<section><div class="calls">${tiles}</div>${why.length ? `<ul class="why">${why.join('')}</ul>` : ''}<p class="m" style="margin:8px 0 0">${notes.join(' ')}</p></section>`;
+}
+
+function nowPart(s, site) {
+  if (!s || !s.observation) return '';
+  const o = s.observation;
+  const ok = s.stations.filter(x => x.ok);
+  const tot = ok.reduce((a, x) => a + (x.weight || 0), 0) || 1;
+  const rows = s.stations.map(x => `<div class="st"><span style="font-size:14px;font-weight:500">${esc(x.label)}</span>
+<span class="n" style="font-size:14px;font-weight:600">${x.ok ? `${R(x.wind_kn)} / ${R(x.gust_kn)} kn${x.dir_compass && x.dir_compass !== '—' ? ' ' + esc(x.dir_compass) : ''}` : 'offline'}</span>
+<div class="bar"><i style="width:${x.ok ? Math.round(x.weight / tot * 100) : 0}%;${/WFC/.test(x.label) ? 'background:#b0136f' : ''}"></i></div>
+<span class="n m" style="font-size:12px;text-align:right">${x.ok ? R(x.age_min) + ' min old' : 'no data'}</span></div>`).join('');
+  const trend = s.outlook.filter(l => /^(Wind|Pressure):/.test(l));
+  return `<section><h2>Wind at the dock ${s.closed ? '(last reading)' : 'now'}</h2>
+<div class="now">${compassSvg(o.dir_deg, site.offshore_arcs)}<div>
+<div><span class="big n">${R(o.wind_kn)}</span><span style="font-size:16px;font-weight:600"> kn</span></div>
+<div class="n" style="font-size:17px;font-weight:600">gusts ${R(o.gust_kn)} kn</div>
+<div>from ${esc(o.dir_compass || '–')}${o.dir_deg != null ? ` (${R(o.dir_deg)}°)` : ''}</div>
+<div class="m" style="font-size:12px">${o.offshore ? '<b style="color:#b0136f">Offshore</b>' : 'Not offshore'}. Shaded = offshore for kayaks</div></div></div>
+<div class="box">${trend.map(l => `<div style="font-size:13px;font-weight:600">${esc(l)}</div>`).join('')}
+<div class="m">${esc(o.station || '')}. Bar = share of the blend.</div>${rows}</div></section>`;
+}
+
+function hoursPart(f, s) {
+  if (!f || !f.times) return '';
+  const now = Date.now() - 3600e3;
+  const idx = f.times.map((t, i) => [new Date(t), i]).filter(([d]) => d.getTime() >= now).slice(0, 12);
+  if (!idx.length) return '';
+  const paddle = (s && s.activities.find(a => a.id === 'paddle')) || {limits: {gust_halt: 18, wind_halt: 14}};
+  const gh = paddle.limits.gust_halt || 18;
+  const top = Math.max(30, gh + 6, ...idx.map(([, i]) => f.gust[i] || 0));
+  const px = 128 / top;
+  const cols = idx.map(([d, i]) => {
+    const g = f.gust[i] || 0, w = f.wind[i] || 0;
+    return `<div class="col"><span class="n">${R(g)}</span><div class="g${g >= gh ? ' over' : ''}" style="height:${Math.round(g * px)}px"><div class="w" style="height:${Math.round(w * px)}px"></div></div></div>`;
+  }).join('');
+  const labels = idx.map(([d]) => `<span class="n">${hr(d)}</span>`).join('');
+  const peak = idx.reduce((a, [d, i]) => (f.gust[i] || 0) > a.g ? {g: f.gust[i], d} : a, {g: -1, d: null});
+  const over = idx.filter(([, i]) => (f.gust[i] || 0) >= gh);
+  const lead = over.length ? `Forecast gusts reach the kayak HALT line (${gh} kn) at ${hr(over[0][0])}. Peak about ${R(peak.g)} kn around ${hr(peak.d)}.`
+    : `Peak gusts about ${R(peak.g)} kn around ${hr(peak.d)}, under the kayak HALT line.`;
+  const fol = s && !s.closed ? s.outlook.filter(l => !/^(Wind|Pressure|Based):/.test(l) && !/^Based/.test(l)) : [];
+  return `<section><h2>Next 12 hours</h2><p style="margin:6px 0 0">${esc(lead)}</p>
+<div class="hrs"><div class="hl" style="bottom:${Math.round(gh * px)}px"><span>kayak HALT ${gh}</span></div>${cols}</div>
+<div class="tl">${labels}</div>
+<div class="key"><span><i style="background:#0b4f6e"></i> sustained</span><span><i style="background:#9fc9dc"></i> gusts (number above)</span><span>Middle of ${f.models.length} models</span></div>
+${fol.length ? `<ul class="plain m">${fol.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}</section>`;
+}
+
+function daysPart(f, s, site) {
+  if (!f || !f.times) return '';
+  const today = dayKey(new Date());
+  const groups = {};
+  f.times.forEach((t, i) => { const d = new Date(t), k = dayKey(d); if (k !== today) (groups[k] = groups[k] || []).push([d, i]); });
+  const lim = id => ((s && s.activities.find(a => a.id === id)) || {}).limits || {};
+  const P = lim('paddle'), S = lim('sail');
+  const pg = P.gust_halt || 18, pw = P.wind_halt || 14, sg = S.gust_halt || 25, sw = S.wind_halt || 22;
+  const open = (site.hours && site.hours.open) || 7, close = (site.hours && site.hours.close) || 20;
+  const cards = Object.entries(groups).slice(0, 3).map(([k, rows]) => {
+    const day = rows.filter(([d]) => { const h = hourOf(d); return h >= open && h < close; });
+    if (!day.length) return '';
+    const v = key => day.map(([, i]) => f[key] && f[key][i]).filter(x => x != null);
+    const ws = v('wind'), gs = v('gust'), wv = v('wave'), rp = v('rain_pct');
+    const gmax = Math.max(...gs), wmax = Math.max(...ws);
+    const gi = day.find(([, i]) => f.gust[i] === gmax);
+    const dirs = day.map(([, i]) => f.dir[i]).filter(x => x != null);
+    const dir = dirs.length ? cmp(Math.atan2(dirs.reduce((a, d) => a + Math.sin(d * Math.PI / 180), 0), dirs.reduce((a, d) => a + Math.cos(d * Math.PI / 180), 0)) * 180 / Math.PI + 360) : '';
+    const dd = (f.days || []).find(x => x.date === k);
+    const temp = dd ? `${R(dd.tmax)}° / ${R(dd.tmin)}°` : '';
+    const span = (test) => { const h = day.filter(([, i]) => test(f.wind[i] || 0, f.gust[i] || 0)); return h.length ? `${hr(h[0][0])}–${hr(new Date(h[h.length - 1][0].getTime() + 3600e3))}` : null; };
+    const pk = span((w, g) => w >= pw || g >= pg), sl = span((w, g) => w >= sw || g >= sg);
+    const notes = [];
+    if (sl) notes.push(`Forecast reaches the sailing HALT line ${sl}.`);
+    if (pk) notes.push(`Forecast reaches the kayak HALT line ${pk}.`);
+    if (!pk && !sl) notes.push('Forecast stays under both HALT lines.');
+    if (rp.length && Math.max(...rp) >= 40) notes.push(`Rain chance up to ${R(Math.max(...rp))}%.`);
+    if (day.length < close - open) notes.push(`Forecast covers until ${hr(new Date(day[day.length - 1][0].getTime() + 3600e3))}.`);
+    return `<div class="day"><div class="hd"><b style="font-size:16px">${esc(dayName(day[0][0]))}</b><span class="n">${esc(temp)}</span></div>
+<div class="trio"><div><div>Wind</div><div class="n">${esc(dir)} ${R(Math.min(...ws))}–${R(wmax)} kn</div></div>
+<div><div>Peak gust</div><div class="n ${gmax >= pg ? 'hot' : ''}">${R(gmax)} kn${gi ? ' · ' + hr(gi[0]) : ''}</div></div>
+<div><div>Harbor waves</div><div class="n">${wv.length ? Math.max(...wv).toFixed(1) + ' ft' : '–'}</div></div></div>
+<div style="font-size:13px;color:#33454f">${notes.map(esc).join(' ')}</div></div>`;
+  }).join('');
+  const failed = f.models_failed && f.models_failed.length ? ` ${f.models_failed.map(esc).join(', ')} did not answer.` : '';
+  return `<section><h2>3-day outlook</h2>${cards}
+<p class="m" style="margin:10px 0 0">Open hours, ${open} AM to ${close - 12} PM. Wind is the middle of ${f.models.length} models (${f.models.map(esc).join(', ')}).${failed} Models often run light on sustained wind at the dock. Waves are estimated from wind and fetch.</p></section>`;
+}
+
+function briefPart(b, site) {
+  if (!b) return '';
+  const live = b.live, cfg = site.briefing || {};
+  const ev = live && live.events && live.events[0];
+  const of = b.on_file;
+  const ch = (cfg.check_hours || [6, 15]).map(h => (h % 12 || 12) + (h < 12 ? ' AM' : ' PM')).join(' and ');
+  let box;
+  if (ev) {
+    const st = new Date(ev.start);
+    box = `<div class="brief storm"><b style="font-size:16px">${esc(ev.level_name || 'Storm')} forecast from ${esc(dayName(st))} ${esc(clock(st))}</b>
+<span>${esc(live.headline || '')}</span>${live.bullets && live.bullets.length ? `<ul class="plain" style="font-size:14px">${live.bullets.slice(0, 4).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+  } else {
+    box = `<div class="brief quiet"><b style="font-size:16px">No storm in the next 3 days</b><span style="font-size:14px">${esc(live ? live.headline + '.' : 'Forecast models could not be read this time.')}</span></div>`;
+  }
+  const onfile = of ? `<p style="margin:8px 0 0;font-size:14px"><b>Briefing on file</b> for the storm starting ${esc(dayName(new Date(of.start)))} ${esc(clock(new Date(of.start)))}, forecast gusts ${R(of.gust)} kn${of.daybefore ? '. Day-before briefing sent.' : '.'}</p>`
+    : `<p class="m" style="margin:8px 0 0">No briefing in force. The briefing check runs at ${esc(ch)}; a storm is ${R(cfg.gust_kn)} kn gusts in ${R(cfg.agree)} or more models for ${R(cfg.min_hours)} hours.</p>`;
+  return `<section><h2>Storm briefing</h2>${box}${onfile}</section>`;
+}
+
+function linesPart(s) {
+  if (!s) return '';
+  return `<section><h2>HALT lines</h2>${s.activities.map(a => { const L = a.limits;
+    return `<p style="margin:8px 0 0;font-size:14px"><b>${esc(a.label)}:</b> ${R(L.wind_halt)} kn sustained, gusts ${R(L.gust_halt)}${L.offshore_halt ? `, or ${R(L.offshore_halt)} offshore` : ''}. Clears below ${R(L.wind_resume)}, gusts ${R(L.gust_resume)}.</p>`; }).join('')}
+<p class="m" style="margin:8px 0 0">CLEAR needs 3 checks in a row under the line. Lightning within 3 mi or a Gale Warning is a HALT.</p></section>`;
+}
+
+function render(d) {
+  const s = d.status, gen = s && s.generated_at ? new Date(s.generated_at) : null;
+  const age = gen ? (Date.now() - gen) / 60000 : null;
+  const stale = !gen || s.closed || age > 25;
+  document.getElementById('dot').className = 'dot' + (stale ? ' stale' : '');
+  document.getElementById('upd').textContent = !gen ? 'No reading yet'
+    : s.closed ? `Closed. Last reading ${dayName(gen)}, ${clock(gen)}`
+    : `Updated ${clock(gen)} · ${dayName(gen)}${age > 25 ? ` · ${Math.round(age)} min ago` : ''}`;
+  app.innerHTML = callsPart(s) + nowPart(s, d.site) + hoursPart(d.forecast, s) + daysPart(d.forecast, s, d.site) + briefPart(d.briefing, d.site) + linesPart(s);
+}
+
+async function load() {
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    render(await r.json());
+  } catch (e) {
+    if (!app.innerHTML) app.innerHTML = `<p class="err">Could not load the latest data. Pull down to refresh in a minute.</p>`;
+    console.log('load failed', e);
+  }
+}
+load();
+setInterval(load, 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+}
+</script>
+</body>
+</html>
