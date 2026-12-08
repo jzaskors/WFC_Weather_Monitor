@@ -2,7 +2,7 @@
   "version": 2,
   "lightning": null,
   "briefing": {
-    "slot": "2026-12-08-06",
+    "slot": "2026-12-08-15",
     "try_slot": null,
     "tries": 0,
     "sent": null,
@@ -15,8 +15,8 @@
   "headsup_on": true,
   "activities": {
     "paddle": {
-      "level": "CAUTION",
-      "below_runs": 2,
+      "level": "GO",
+      "below_runs": 0,
       "below_peak": "GO"
     },
     "sail": {
