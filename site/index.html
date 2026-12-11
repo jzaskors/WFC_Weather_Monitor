@@ -62,14 +62,16 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
 
 /* now */
 .s-calls,.s-now,.s-st{container-type:inline-size}
-.nowgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-.dialrow{display:flex;align-items:center;gap:16px}
-.dial{width:150px;height:150px;flex:none}
-.facts{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
-.facts .fk{font-size:12px;color:var(--mute)}
-.facts .fv{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:40px;line-height:.95}
-.facts .fv small{font-size:18px;font-weight:600}
-.facts .fd{font-size:15px;margin:2px 0 5px}
+.s-now{display:flex;flex-direction:column}
+.windwrap{flex:1;display:flex;flex-direction:column;justify-content:center;padding:2px 0 14px}
+.windrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;width:100%;max-width:540px;margin:0 auto}
+.dial{width:176px;height:176px;display:block}
+.stat{text-align:center}
+.stat .k{font-size:12px;color:var(--mute)}
+.stat .v{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:38px;line-height:1.05}
+.stat .s{font-size:13px;color:var(--mute)}
+.cap{text-align:center;font-size:12px;color:var(--mute);margin-top:8px}
+.cap i{display:inline-block;width:14px;height:6px;border-radius:3px;background:var(--mag);opacity:.8;vertical-align:1px;margin-right:6px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tile{background:var(--pale);border-radius:12px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:2px}
 .tile .k{font-size:12px;color:var(--mute);display:flex;align-items:center;justify-content:space-between;gap:4px}
@@ -79,10 +81,6 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
 .tile .s{font-size:12px;color:var(--mute)}
 .tile.cold{background:#e6f0fb}
 @container (min-width:430px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@container (min-width:540px){
-  .nowgrid{grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
-  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 
 /* stations */
 .trends{display:grid;gap:6px;font-size:13px;margin-bottom:12px}
@@ -180,6 +178,9 @@ footer a{color:#fff}
 @keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.sk{animation:none}}
 .bottom{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(max-width:899px){
+  #app>.s-lines{order:1}
+}
 @media(max-width:599px){
   main .wrap{padding:0}
   #app,.bottom{gap:0;padding:0}
@@ -188,7 +189,9 @@ footer a{color:#fff}
 @media(min-width:600px){
   .brand img{height:58px}
   section{box-shadow:0 1px 2px rgba(7,29,73,.04),0 6px 18px rgba(7,29,73,.04)}
-  .dial{width:170px;height:170px}
+  .dial{width:216px;height:216px}
+  .stat .v{font-size:48px}
+  .windrow{gap:14px}
   .days{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fig{height:300px}
   footer .fg{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
@@ -196,24 +199,22 @@ footer a{color:#fff}
 @media(min-width:900px){
   #app{grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;padding:20px 0 28px}
   #app>*{grid-column:1/-1}
-  #app>.s-calls{grid-column:1/span 5}
-  #app>.s-now{grid-column:6/span 7}
-  #app.nostat>.s-calls{grid-column:1/-1}
+  #app>.s-calls{grid-column:1/span 5;grid-row:1}
+  #app>.s-lines{grid-column:1/span 5;grid-row:2}
+  #app>.s-now{grid-column:6/span 7;grid-row:1/span 2}
+  #app.nostat>.s-calls,#app.nostat>.s-lines{grid-column:1/-1;grid-row:auto}
   section{padding:20px 22px 22px}
   .sh{margin-bottom:14px}
   .call{padding:16px 18px 16px}
+  .dial{width:236px;height:236px}
   .fig{height:330px}
-  .bottom{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-  .bottom>.s-progs:nth-child(3){grid-column:1/-1}
+  .bottom{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px}
+  .bottom>:only-child{grid-column:1/-1}
 }
 @media(min-width:1100px){
   #app>.s-hours{grid-column:1/span 8}
   #app>.s-st{grid-column:9/span 4}
   #app.nofc>.s-st,#app.nostat>.s-hours{grid-column:1/-1}
-  .bottom{display:flex}
-  .bottom>section{flex:4 1 0}
-  .bottom>.s-brief{flex-grow:5}
-  .bottom>.s-progs{flex-grow:3}
 }
 </style>
 </head>
@@ -279,29 +280,32 @@ const ICON = {
   HALT: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 1.5h8.2l6.4 6.4v8.2l-6.4 6.4H7.9l-6.4-6.4V7.9z" fill="#fff" fill-opacity=".22"/><path d="M12 6.8v6.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17" r="1.5" fill="#fff"/></svg>'
 };
 
-// Wind dial: speed in the middle, a marker on the rim where the wind comes from.
+// Wind dial: speed in the middle, a pointer on the ring where the wind comes from.
 function dialSvg(o, arcs) {
-  const P = (a, r) => [100 + r * Math.sin(a * Math.PI / 180), 100 - r * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(1));
+  const P = (a, r) => [110 + r * Math.sin(a * Math.PI / 180), 110 - r * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(1));
   let t = '';
   for (let a = 0; a < 360; a += 10) {
-    const big = a % 90 === 0, mid = a % 30 === 0;
-    t += `<line x1="${P(a, 88)[0]}" y1="${P(a, 88)[1]}" x2="${P(a, big ? 79 : mid ? 82 : 84.5)[0]}" y2="${P(a, big ? 79 : mid ? 82 : 84.5)[1]}" stroke="${big ? '#4a5d68' : '#a9bcc6'}" stroke-width="${big ? 2 : 1}"/>`;
+    if (a % 90 === 0) continue;
+    const p = P(a, 84), q = P(a, a % 30 === 0 ? 76 : 80);
+    t += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${a % 30 === 0 ? '#7d939f' : '#b7c8d1'}" stroke-width="${a % 30 === 0 ? 1.6 : 1}" stroke-linecap="round"/>`;
   }
-  const wedges = (arcs || []).map(a => {
-    const s = P(a.from, 88), e = P(a.to, 88), span = ((a.to - a.from) % 360 + 360) % 360, lg = span > 180 ? 1 : 0;
-    return `<path d="M100 100 L${s} A88 88 0 ${lg} 1 ${e} Z" fill="#b0136f" fill-opacity=".09"/><path d="M${s} A88 88 0 ${lg} 1 ${e}" fill="none" stroke="#b0136f" stroke-width="5"/>`;
+  const off = (arcs || []).map(a => {
+    const lg = ((a.to - a.from) % 360 + 360) % 360 > 180 ? 1 : 0;
+    return `<path d="M110 110 L${P(a.from, 89)} A89 89 0 ${lg} 1 ${P(a.to, 89)} Z" fill="#b0136f" fill-opacity=".07"/><path d="M${P(a.from, 96)} A96 96 0 ${lg} 1 ${P(a.to, 96)}" fill="none" stroke="#b0136f" stroke-opacity=".8" stroke-width="12"/>`;
   }).join('');
   const dir = o.dir_deg;
-  const mark = dir == null ? '' : `<path d="M100 31 L87.5 3 L112.5 3 Z" transform="rotate(${Math.round(dir)} 100 100)" fill="#004680" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
-  const L = (ch, a, bold) => `<text x="${P(a, 61)[0]}" y="${+P(a, 61)[1] + 4.5}" text-anchor="middle" font-size="12" font-weight="${bold ? 700 : 500}" fill="${bold ? '#0b1f2a' : '#4a5d68'}">${ch}</text>`;
-  return `<svg class="dial" viewBox="0 0 200 200" role="img" aria-label="Wind ${R(o.wind_kn)} knots from ${esc(o.dir_compass || cmp(dir))}. The shaded arc is offshore for kayaks.">
-<circle cx="100" cy="100" r="88" fill="#f3f8fa" stroke="#c9dae2" stroke-width="1.5"/>${wedges}${t}
-${L('N', 0, 1)}${L('E', 90)}${L('S', 180)}${L('W', 270)}${mark}
-<text x="100" y="116" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-size="62" font-weight="700" fill="#0b1f2a">${R(o.wind_kn)}</text>
-<text x="100" y="134" text-anchor="middle" font-size="13" font-weight="600" fill="#4a5d68">kn</text></svg>`;
+  const ptr = dir == null ? '' : `<path d="M110 35 L95 2.5 Q110 9.5 125 2.5 Z" transform="rotate(${Math.round(dir)} 110 110)" fill="#004680" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const L = (ch, a, north) => `<text x="${P(a, 62)[0]}" y="${+P(a, 62)[1] + 5}" text-anchor="middle" font-size="13" font-weight="${north ? 700 : 600}" fill="${north ? '#c10016' : '#4a5d68'}">${ch}</text>`;
+  return `<svg class="dial" viewBox="0 0 220 220" role="img" aria-label="Wind ${R(o.wind_kn)} knots, gusts ${R(o.gust_kn)}, from ${esc(o.dir_compass || cmp(dir))}. The coloured arc is offshore for kayaks.">
+<defs><radialGradient id="dialface" cx="50%" cy="36%" r="72%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e6f0f5"/></radialGradient></defs>
+<circle cx="110" cy="110" r="96" fill="none" stroke="#dbe7ee" stroke-width="12"/>
+<circle cx="110" cy="110" r="89.5" fill="url(#dialface)" stroke="#c3d5de" stroke-width="1"/>${off}${t}
+${L('N', 0, 1)}${L('E', 90)}${L('S', 180)}${L('W', 270)}${ptr}
+<text x="110" y="131" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-size="70" font-weight="700" fill="#0b1f2a">${R(o.wind_kn)}</text>
+<text x="110" y="149" text-anchor="middle" font-size="13" font-weight="600" fill="#4a5d68">kn</text></svg>`;
 }
 
-function callsPart(s) {
+function callsPart(s, f) {
   if (!s) return `<section class="s-calls"><div class="sh"><h2>Activity calls</h2></div><p class="m" style="margin:0">No reading from the monitor yet.</p></section>`;
   const tiles = s.activities.map(a => {
     const L = a.limits || {};
@@ -312,7 +316,12 @@ function callsPart(s) {
     .map(a => `<li><b>${esc(a.label)}:</b> ${a.reasons.map(esc).join('; ')}</li>`);
   const chips = [];
   if (s.closed) chips.push(chip('Outside operating hours', 'idle'));
-  chips.push(s.lightning ? chip(`Lightning ${R(s.lightning.distance_mi)} mi away, ${R(s.lightning.minutes_ago)} min ago`, 'warn') : chip('No lightning within 3 mi'));
+  // Lightning is only mentioned when there is some: a recent strike nearby, or thunderstorms in the forecast.
+  if (s.lightning) chips.push(chip(`Lightning ${R(s.lightning.distance_mi)} mi away, ${R(s.lightning.minutes_ago)} min ago`, 'warn'));
+  else if (f && f.times && f.code) {
+    const k = f.times.findIndex((t, i) => { const ms = new Date(t).getTime(); return ms >= Date.now() - 3600e3 && ms <= Date.now() + 12 * 3600e3 && f.code[i] >= 95; });
+    if (k >= 0) chips.push(chip(`Thunderstorms possible around ${hclock(new Date(f.times[k]))}`, 'warn'));
+  }
   if (s.nws_alerts.length) s.nws_alerts.forEach(a => chips.push(chip('NWS: ' + a, 'warn')));
   else chips.push(chip('No NWS marine alerts'));
   return `<section class="s-calls"><div class="sh"><h2>Activity calls</h2><span class="m">${s.closed ? 'calls start again at opening' : 'as staff were last told'}</span></div>
@@ -337,11 +346,12 @@ function nowPart(s, d) {
     tile('Rain chance', R(rain), '%', sunset ? `sunset ${esc(sunset)}` : 'this hour', '', sky(at('code'), at('snow_in')))
   ].join('');
   return `<section class="s-now"><div class="sh"><h2>Wind at the dock ${s.closed ? '(last reading)' : 'now'}</h2><span class="m">${esc(o.station || '')}</span></div>
-<div class="nowgrid"><div class="dialrow">${dialSvg(o, d.site.offshore_arcs)}<div class="facts">
-<div class="fk">Gusts</div><div class="fv n">${R(o.gust_kn)}<small> kn</small></div>
-<div class="fd">From <b>${esc(o.dir_compass || '–')}</b>${o.dir_deg != null ? ` · ${R(o.dir_deg)}°` : ''}</div>
-${o.offshore ? chip('Offshore for kayaks', 'off') : chip('Not offshore', 'idle')}</div></div>
-<div class="tiles">${tiles}</div></div></section>`;
+<div class="windwrap"><div class="windrow">
+<div class="stat"><div class="k">Gusts</div><div class="v n">${R(o.gust_kn)}</div><div class="s">knots</div></div>
+${dialSvg(o, d.site.offshore_arcs)}
+<div class="stat"><div class="k">From</div><div class="v">${esc(o.dir_compass || '–')}</div><div class="s n">${o.dir_deg != null ? R(o.dir_deg) + '°' : '&nbsp;'}</div></div>
+</div><div class="cap">${o.offshore ? chip('Offshore for kayaks', 'off') : '<i></i>offshore for kayaks'}</div></div>
+<div class="tiles">${tiles}</div></section>`;
 }
 
 function stPart(s) {
@@ -610,9 +620,9 @@ function render(d) {
     : s.closed ? `Closed. Last reading ${dayName(gen)}, ${clock(gen)}`
     : `Updated ${clock(gen)} · ${dayName(gen)}${age > 25 ? ` · ${Math.round(age)} min ago` : ''}`;
   const now = nowPart(s, d), hours = hoursPart(d.forecast, s, d.site);
-  const bottom = briefPart(d.briefing, d.site) + linesPart(s) + progsPart(d.programs);
+  const bottom = briefPart(d.briefing, d.site) + progsPart(d.programs);
   app.className = (hours ? '' : 'nofc ') + (now ? '' : 'nostat');
-  app.innerHTML = callsPart(s) + now + hours + stPart(s) + daysPart(d.forecast, s, d.site) + (bottom ? `<div class="bottom">${bottom}</div>` : '');
+  app.innerHTML = callsPart(s, d.forecast) + now + linesPart(s) + hours + stPart(s) + daysPart(d.forecast, s, d.site) + (bottom ? `<div class="bottom">${bottom}</div>` : '');
   LOADED = true;
   bindChart();
 }
