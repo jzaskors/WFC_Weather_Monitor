@@ -25,16 +25,27 @@ a{color:#0b5f86}
 .n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .m{color:var(--mute);font-size:13px}
 .wrap{width:100%;max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
-header{background:var(--sea);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 16px}
-header .row{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:14px}
+header{position:relative;overflow:hidden;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 0;
+  background:radial-gradient(120% 140% at 88% -10%,rgba(90,167,214,.38) 0,rgba(90,167,214,0) 55%),linear-gradient(135deg,#071d49 0%,#004680 58%,#0b5c9c 100%)}
+header .wrap{position:relative;z-index:2}
+header .row{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap}
 .brand{display:block;flex:none}
 .brand img{display:block;height:46px;width:auto}
 header nav{display:flex;gap:4px;margin-left:-10px}
-header nav a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:9px 12px;border-radius:8px;white-space:nowrap}
-header nav a.on{background:rgba(255,255,255,.16)}
+header nav a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:9px 14px;border-radius:999px;white-space:nowrap}
+header nav a.on{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 header nav a:hover{background:rgba(255,255,255,.24)}
-header .when{font-size:17px;font-weight:600;margin-top:4px}
-header .upd{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px;opacity:.9}
+.hero{padding:22px 0 62px}
+.hero .eye{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#a9d3ee;display:flex;align-items:center;gap:10px}
+.hero .eye::before{content:"";width:26px;height:3px;border-radius:2px;background:#e3162b}
+.hero h1{font-size:44px;letter-spacing:.005em;margin-top:8px;text-shadow:0 2px 12px rgba(4,18,48,.35)}
+header .upd{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;margin-top:14px;padding:6px 13px 6px 11px;border-radius:999px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.sea{position:absolute;left:0;bottom:-1px;width:100%;height:64px;display:block}
+.sea.back{z-index:0}.sea.front{z-index:1}
+.sea .edge{fill:#fff}
+.boat{position:absolute;z-index:0;right:max(18px,calc((100vw - 1200px)/2 + 56px));bottom:22px;width:60px;height:auto;transform-origin:50% 90%;animation:bob 7s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.6deg)}50%{transform:translateY(3px) rotate(1.6deg)}}
+@media(prefers-reduced-motion:reduce){.boat{animation:none}}
 .dot{width:8px;height:8px;border-radius:50%;background:#7ee2a0;flex:none}
 .dot.stale{background:#ffb74d}
 main{flex:1}
@@ -192,6 +203,11 @@ footer a{color:#fff}
 }
 @media(min-width:600px){
   .brand img{height:58px}
+  .hero{padding:30px 0 84px}
+  .hero h1{font-size:60px}
+  .sea{height:92px}
+  .sea .edge{fill:var(--bg)}
+  .boat{width:128px;bottom:36px}
   section{box-shadow:0 1px 2px rgba(7,29,73,.04),0 6px 18px rgba(7,29,73,.04)}
   .dial{width:216px;height:216px}
   .stat .v{font-size:48px}
@@ -229,10 +245,15 @@ footer a{color:#fff}
 <a class="brand" href="./"><img src="assets/wfc-logo-white.png" alt="The WaterFront Center" width="708" height="200"></a>
 <nav aria-label="Pages"><a class="on" href="./" aria-current="page">Live conditions</a><a href="programs/">Programs</a></nav>
 </div>
+<div class="hero">
+<div class="eye">Oyster Bay, New York</div>
 <h1>West Harbor Weather</h1>
-<div class="when" id="when">The WaterFront Center, Oyster Bay</div>
 <div class="upd"><span class="dot" id="dot"></span><span id="upd">Loading the latest reading…</span></div>
 </div>
+</div>
+<svg class="sea back" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 C180 6 360 62 540 34 S900 6 1080 34 S1350 60 1440 30 V90 H0Z" fill="#5aa7d6" fill-opacity=".22"/></svg>
+<svg class="boat" viewBox="0 0 120 140" aria-hidden="true"><path d="M58 9 L74 13.500 L58 18Z" fill="#e3162b"/><path d="M58 8V112" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M63 16 Q96 52 108 101 H63Z" fill="#fff"/><path d="M53 27 Q28 60 15 101 H53Z" fill="#fff" fill-opacity=".8"/><path d="M6 108 H114 Q106 130 88 132 H34 Q14 130 6 108Z" fill="#fff"/><path d="M9 114.500 H111.500 L109.500 119 H11.500Z" fill="#e3162b"/></svg>
+<svg class="sea front" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52 C200 82 400 24 600 52 S1000 82 1200 52 S1380 36 1440 48 V90 H0Z" fill="#2f86c3" fill-opacity=".5"/><path class="edge" d="M0 70 C240 50 480 90 720 70 S1200 50 1440 72 V90 H0Z"/></svg>
 </header>
 <main><div class="wrap"><div id="app"><section class="sk"></section><section class="sk"></section><section class="sk"></section></div></div></main>
 <footer>
