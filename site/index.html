@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>West Harbor Weather</title>
 <meta name="description" content="Live wind, HALT/CLEAR calls, forecast and storm briefing status for The WaterFront Center, West Harbor, Oyster Bay.">
-<meta name="theme-color" content="#0b4f6e">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230b4f6e'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M8 15h15a4.5 4.5 0 1 0-4.5-4.5'/%3E%3Cpath d='M8 21h24'/%3E%3Cpath d='M8 27h12a4 4 0 1 1-4 4'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#004680">
+<link rel="icon" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* West Harbor Weather. Advisory only: this page never makes or changes a call. */
-:root{--sea:#0b4f6e;--ink:#0b1f2a;--mute:#4a5d68;--line:#d9e6ec;--pale:#f3f8fa;--bg:#edf3f6;--halt:#c62828;--clear:#1b7f3b;--mag:#b0136f;--gust:#1565a0;--wind:#5aa7d6}
+:root{--sea:#004680;--ink:#0b1f2a;--mute:#4a5d68;--line:#d9e6ec;--pale:#f3f8fa;--bg:#edf3f6;--halt:#c62828;--clear:#1b7f3b;--mag:#b0136f;--gust:#1565a0;--wind:#5aa7d6}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column}
@@ -22,16 +23,16 @@ a{color:#0b5f86}
 .n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .m{color:var(--mute);font-size:13px}
 .wrap{width:100%;max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
-header{background:var(--sea);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 12px}
+header{background:var(--sea);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 14px}
 header .row{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
-.brand svg{flex:none}
-.brand .sub{font-size:13px;opacity:.85;margin-top:2px}
+.brand{display:block;flex:none}
+.brand img{display:block;height:46px;width:auto}
+header h1{margin-top:14px}
 header nav{display:flex;gap:4px;margin-left:-10px}
 header nav a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:9px 12px;border-radius:8px;white-space:nowrap}
 header nav a.on{background:rgba(255,255,255,.16)}
 header nav a:hover{background:rgba(255,255,255,.24)}
-header .upd{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px}
+header .upd{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:6px}
 .dot{width:8px;height:8px;border-radius:50%;background:#7ee2a0;flex:none}
 .dot.stale{background:#ffb74d}
 main{flex:1}
@@ -82,11 +83,14 @@ td.over{color:var(--halt);font-weight:600}
 .brief.quiet{background:#eef7f1}.brief.quiet b{color:#14663a}
 .brief.storm{background:#fdecec}.brief.storm b{color:var(--halt)}
 ul.plain{margin:6px 0 0;padding-left:18px}
-footer{background:var(--sea);color:#dcebf2;padding:22px 0 calc(24px + env(safe-area-inset-bottom));font-size:13px}
+footer{background:#071d49;color:#dcebf2;padding:22px 0 calc(24px + env(safe-area-inset-bottom));font-size:13px}
 footer .fg{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 footer b{display:block;color:#fff;font-size:14px;margin-bottom:4px}
 footer p{margin:0}
 footer a{color:#fff}
+.marks{display:flex;justify-content:space-between;align-items:center;gap:16px 24px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.18)}
+.marks .lg{height:40px;width:auto}
+.marks .bd{height:64px;width:auto}
 .err{padding:24px 18px}
 @media(max-width:599px){
   main .wrap{padding:0}
@@ -94,7 +98,8 @@ footer a{color:#fff}
   section{border-radius:0;border-width:0 0 1px}
 }
 @media(min-width:600px){
-  h1{font-size:32px}
+  h1{font-size:36px}
+  .brand img{height:58px}
   .days{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fig{height:300px}
   footer .fg{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
@@ -118,9 +123,10 @@ footer a{color:#fff}
 <header>
 <div class="wrap">
 <div class="row">
-<a class="brand" href="./"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#fff" fill-opacity=".14"/><g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M8 15h15a4.5 4.5 0 1 0-4.5-4.5"/><path d="M8 21h24"/><path d="M8 27h12a4 4 0 1 1-4 4"/></g></svg><div><h1>West Harbor Weather</h1><div class="sub">The WaterFront Center · Oyster Bay, NY</div></div></a>
+<a class="brand" href="./"><img src="assets/wfc-logo-white.png" alt="The WaterFront Center" width="708" height="200"></a>
 <nav aria-label="Pages"><a class="on" href="./" aria-current="page">Live conditions</a><a href="programs/">Programs</a></nav>
 </div>
+<h1>West Harbor Weather</h1>
 <div class="upd"><span class="dot" id="dot"></span><span id="upd">Loading the latest reading…</span></div>
 </div>
 </header>
@@ -131,6 +137,7 @@ footer a{color:#fff}
 <div><b>Where the numbers come from</b><p>The WFC race dock weather station, Sagamore Yacht Club, the NOAA station at Kings Point, National Weather Service alerts, and forecast models through Open-Meteo.</p></div>
 <div><b>The WaterFront Center</b><p>1 West End Avenue, Oyster Bay, NY 11771<br>West Harbor, Oyster Bay</p></div>
 </div>
+<div class="wrap marks"><img src="assets/wfc-logo-white.png" alt="The WaterFront Center" width="708" height="200" class="lg"><img src="assets/us-sailing-badges.png" alt="US Sailing Community Sailing Center, Accredited School and Accredited Keelboat School" width="652" height="200" class="bd"></div>
 </footer>
 <script>
 {
@@ -153,7 +160,7 @@ function compassSvg(dir, arcs) {
     const s = P(a.from, 58), e = P(a.to, 58), span = ((a.to - a.from) % 360 + 360) % 360;
     return `<path d="M70 70 L${s} A58 58 0 ${span > 180 ? 1 : 0} 1 ${e} Z" fill="#b0136f" fill-opacity=".16"/>`;
   }).join('');
-  const arrow = dir == null ? '' : `<g transform="rotate(${dir} 70 70)"><line x1="70" y1="16" x2="70" y2="58" stroke="#0b4f6e" stroke-width="5" stroke-linecap="round"/><path d="M60 50 L70 66 L80 50 Z" fill="#0b4f6e"/></g>`;
+  const arrow = dir == null ? '' : `<g transform="rotate(${dir} 70 70)"><line x1="70" y1="16" x2="70" y2="58" stroke="#004680" stroke-width="5" stroke-linecap="round"/><path d="M60 50 L70 66 L80 50 Z" fill="#004680"/></g>`;
   return `<svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Compass: wind from ${esc(cmp(dir))}, offshore sector shaded" style="flex:none">
 <circle cx="70" cy="70" r="58" fill="#e9f3f7" stroke="#9fbfcd" stroke-width="1.5"/>${wedges}
 <text x="70" y="25" text-anchor="middle" font-size="12" font-weight="600" fill="#0b1f2a">N</text><text x="121" y="74" text-anchor="middle" font-size="12" fill="#4a5d68">E</text>

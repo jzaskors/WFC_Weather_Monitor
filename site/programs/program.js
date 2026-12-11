@@ -34,7 +34,7 @@ const sky = (code, snow) => {
   if (code === 2) return '⛅';
   return code === 1 ? '🌤️' : '☀️';
 };
-const arrow = (deg, size = 18, color = '#0b4f6e') => deg == null ? '' :
+const arrow = (deg, size = 18, color = '#004680') => deg == null ? '' :
   `<svg width="${size}" height="${size}" viewBox="0 0 20 20" aria-label="from ${cmp(deg)}" style="vertical-align:middle"><g transform="rotate(${deg} 10 10)"><line x1="10" y1="2" x2="10" y2="15" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/><path d="M5 12 L10 19 L15 12 Z" fill="${color}"/></g></svg>`;
 
 const limitsFor = (d, prog) => {
@@ -105,10 +105,10 @@ function windChart(S, lim) {
   for (let v = 0; v <= top; v += 5) grid.push(`<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#e6eef2"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#4a5d68">${v}</text>`);
   const xs = Math.max(t0, S.st), xe = Math.min(t1, S.en);
   const labels = rows.map(r => `<text x="${x(r.ms)}" y="${H - B + 16}" text-anchor="middle" font-size="12" fill="${r.inWin ? '#0b1f2a' : '#8a9aa3'}" font-weight="${r.inWin ? 600 : 400}">${hr(r.d)}</text>`).join('');
-  const arrows = rows.map(r => r.dir == null ? '' : `<g transform="translate(${x(r.ms) - 10} ${H - B + 24})">${arrow(r.dir, 20, r.inWin ? '#0b4f6e' : '#9fb4bf').replace('<svg ', '<svg x="0" y="0" ')}</g>`).join('');
+  const arrows = rows.map(r => r.dir == null ? '' : `<g transform="translate(${x(r.ms) - 10} ${H - B + 24})">${arrow(r.dir, 20, r.inWin ? '#004680' : '#9fb4bf').replace('<svg ', '<svg x="0" y="0" ')}</g>`).join('');
   const last = rows.filter(r => r.gust != null).slice(-1)[0], lastW = rows.filter(r => r.wind != null).slice(-1)[0];
   const dots = rows.map(r => r.gust == null ? '' : `<circle cx="${x(r.ms)}" cy="${y(r.gust)}" r="3.5" fill="${r.gust >= lim.gust ? '#c62828' : '#7fb6cf'}" stroke="#fff" stroke-width="2"/>`).join('')
-    + rows.map(r => r.wind == null ? '' : `<circle cx="${x(r.ms)}" cy="${y(r.wind)}" r="3.5" fill="#0b4f6e" stroke="#fff" stroke-width="2"/>`).join('');
+    + rows.map(r => r.wind == null ? '' : `<circle cx="${x(r.ms)}" cy="${y(r.wind)}" r="3.5" fill="#004680" stroke="#fff" stroke-width="2"/>`).join('');
   const peak = S.win.reduce((a, r) => (r.gust ?? -1) > (a ? a.gust ?? -1 : -1) ? r : a, null);
   const hits = rows.map((r, j) => {
     const a = j ? (x(rows[j - 1].ms) + x(r.ms)) / 2 : L, b = j < rows.length - 1 ? (x(r.ms) + x(rows[j + 1].ms)) / 2 : W - Rr;
@@ -122,7 +122,7 @@ ${bandPath ? `<path d="${bandPath}" fill="#d6e8f0" opacity=".9"/>` : ''}
 ${showLine ? `<line x1="${L}" x2="${W - Rr}" y1="${y(lim.gust)}" y2="${y(lim.gust)}" stroke="#c62828" stroke-width="1.5" stroke-dasharray="5 4"/>
 <text x="${W - Rr}" y="${y(lim.gust) - 5}" text-anchor="end" font-size="11" font-weight="600" fill="#c62828">sail HALT gust ${lim.gust}</text>` : ''}
 <path d="${line('gust')}" fill="none" stroke="#7fb6cf" stroke-width="2" stroke-dasharray="1 0"/>
-<path d="${line('wind')}" fill="none" stroke="#0b4f6e" stroke-width="2.5"/>
+<path d="${line('wind')}" fill="none" stroke="#004680" stroke-width="2.5"/>
 ${dots}
 ${peak && peak.gust != null ? `<text x="${x(peak.ms)}" y="${y(peak.gust) - 9}" text-anchor="middle" font-size="12" font-weight="700" fill="#0b1f2a">${R(peak.gust)}</text>` : ''}
 ${last ? `<text x="${x(last.ms) - 6}" y="${y(last.gust) - 9}" text-anchor="end" font-size="11" fill="#4a5d68">gusts</text>` : ''}
@@ -194,7 +194,7 @@ function programPage(d) {
   }).join('');
   app.innerHTML = tilesPart(s, S, d, lim)
     + `<section><h2>Wind, knots</h2>${windChart(S, lim)}<div class="readout"></div>
-<div class="key"><span><i style="background:#0b4f6e;height:3px"></i> wind (middle of ${f.models.length} models)</span><span><i style="background:#7fb6cf;height:3px"></i> gusts</span><span><i style="background:#d6e8f0"></i> model range</span><span>arrows: blowing toward</span></div></section>`
+<div class="key"><span><i style="background:#004680;height:3px"></i> wind (middle of ${f.models.length} models)</span><span><i style="background:#7fb6cf;height:3px"></i> gusts</span><span><i style="background:#d6e8f0"></i> model range</span><span>arrows: blowing toward</span></div></section>`
     + `<section><h2>Hour by hour</h2>${hourGrid(S)}</section>`
     + (more ? `<section><h2>Next sessions</h2><div class="cards">${more}</div></section>` : '');
   wire(S);
