@@ -1,0 +1,26 @@
+{
+  "note": "Programs shown on the website (wfcweather.com/programs/). Advisory pages only: nothing here changes a HALT/CLEAR call. Each scheduled program gets a forecast for its next sessions once they are inside the 3-day forecast. weekdays uses Mon..Sun; start/end are local times (24 h). Add one-off sessions to extra_dates and cancelled days to skip_dates (YYYY-MM-DD). season limits the weekly days; leave from/to empty for no limit. activity picks which HALT line the chart shows (ids from sites/wfc.json).",
+  "programs": [
+    {
+      "id": "frostbiting",
+      "name": "Frostbiting",
+      "blurb": "Winter racing",
+      "activity": "sail",
+      "schedule": {
+        "weekdays": ["Sat"],
+        "start": "10:30",
+        "end": "14:00",
+        "season": { "from": "", "to": "" },
+        "extra_dates": [],
+        "skip_dates": []
+      }
+    },
+    {
+      "id": "high-school-sailing",
+      "name": "High school sailing",
+      "blurb": "Coming soon",
+      "activity": "sail",
+      "schedule": null
+    }
+  ]
+}

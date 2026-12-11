@@ -155,9 +155,9 @@ def extras(raw_site: dict, times: list) -> dict:
     try:
         r = requests.get(OPEN_METEO, timeout=20, params={
             "latitude": raw_site["location"]["lat"], "longitude": raw_site["location"]["lon"],
-            "hourly": "temperature_2m,precipitation_probability,weather_code",
+            "hourly": "temperature_2m,precipitation_probability,weather_code,precipitation,snowfall",
             "daily": "temperature_2m_max,temperature_2m_min,sunrise,sunset",
-            "temperature_unit": "fahrenheit", "timezone": raw_site["timezone"], "forecast_days": 5})
+            "temperature_unit": "fahrenheit", "precipitation_unit": "inch", "timezone": raw_site["timezone"], "forecast_days": 5})
         d = r.json()
         h = d.get("hourly") or {}
         idx = {t: i for i, t in enumerate(h.get("time") or [])}
@@ -170,10 +170,86 @@ def extras(raw_site: dict, times: list) -> dict:
                                          dd.get("temperature_2m_min") or [], dd.get("sunrise") or [],
                                          dd.get("sunset") or [])]
         return {"temp_f": pick("temperature_2m"), "rain_pct": pick("precipitation_probability"),
-                "code": pick("weather_code"), "days": days}
+                "code": pick("weather_code"), "precip_in": pick("precipitation", 2),
+                "snow_in": pick("snowfall", 1), "days": days}
     except Exception as e:
         print(f"site: temperature forecast unavailable ({type(e).__name__})")
         return {}
+
+
+PROGRAMS_FILE = ROOT / "sites" / "programs.json"
+DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+def program_sessions(sch: dict, now: datetime, days: int = 8) -> list:
+    """The next sessions of a weekly program, today included until it ends."""
+    if not isinstance(sch, dict):
+        return []
+    wk = {DAYS.index(d[:3].title()) for d in sch.get("weekdays") or [] if d[:3].title() in DAYS}
+    season = sch.get("season") or {}
+    lo, hi = season.get("from") or "0000", season.get("to") or "9999"
+    extra, skip = set(sch.get("extra_dates") or []), set(sch.get("skip_dates") or [])
+    sh, sm = (int(x) for x in sch["start"].split(":"))
+    eh, em = (int(x) for x in sch["end"].split(":"))
+    out = []
+    for k in range(days):
+        d = (now + timedelta(days=k)).date()
+        key = d.isoformat()
+        if key in skip or not (key in extra or (d.weekday() in wk and lo <= key <= hi)):
+            continue
+        start = now.replace(year=d.year, month=d.month, day=d.day, hour=sh, minute=sm, second=0, microsecond=0)
+        end = start.replace(hour=eh, minute=em)
+        if end > now:
+            out.append({"date": key, "start": start.isoformat(timespec="minutes"),
+                        "end": end.isoformat(timespec="minutes")})
+    return out
+
+
+def programs_part(now: datetime) -> list:
+    try:
+        progs = json.loads(PROGRAMS_FILE.read_text()).get("programs") or []
+    except Exception as e:
+        print(f"site: programs.json unreadable ({type(e).__name__})")
+        return []
+    out = []
+    for p in progs:
+        sch = p.get("schedule")
+        try:
+            sessions = program_sessions(sch, now)
+        except Exception as e:
+            print(f"site: program {p.get('id')} schedule unreadable ({type(e).__name__}: {e})")
+            sessions = []
+        out.append({"id": text(p.get("id"), 40), "name": text(p.get("name"), 60),
+                    "blurb": text(p.get("blurb"), 120), "activity": text(p.get("activity"), 40),
+                    "start": text((sch or {}).get("start"), 5), "end": text((sch or {}).get("end"), 5),
+                    "weekdays": [text(d, 3) for d in (sch or {}).get("weekdays") or []][:7],
+                    "sessions": sessions[:4]})
+    return out
+
+
+def water_part() -> dict | None:
+    """Water temperature: the WLIS buoy's latest reading, else the marine model."""
+    import requests
+    try:
+        txt = requests.get("https://www.ndbc.noaa.gov/data/realtime2/44040.txt", timeout=15).text
+        for line in txt.splitlines()[:30]:
+            p = line.split()
+            if line.startswith("#") or len(p) < 15 or p[14] == "MM":
+                continue
+            t = datetime(int(p[0]), int(p[1]), int(p[2]), int(p[3]), int(p[4]), tzinfo=ZoneInfo("UTC"))
+            return {"temp_f": num(float(p[14]) * 9 / 5 + 32), "source": "WLIS buoy",
+                    "at": t.isoformat(timespec="minutes")}
+    except Exception as e:
+        print(f"site: buoy water temp unavailable ({type(e).__name__})")
+    try:
+        m = requests.get("https://marine-api.open-meteo.com/v1/marine", timeout=15, params={
+            "latitude": 40.876, "longitude": -73.530, "current": "sea_surface_temperature"}).json()
+        sst = (m.get("current") or {}).get("sea_surface_temperature")
+        if isinstance(sst, (int, float)):
+            return {"temp_f": num(sst * 9 / 5 + 32), "source": "marine model", "at": None}
+    except Exception as e:
+        print(f"site: model water temp unavailable ({type(e).__name__})")
+    return None
 
 
 def briefing_on_file() -> dict | None:
@@ -189,6 +265,24 @@ def briefing_on_file() -> dict | None:
         return out
     except Exception:
         return None
+
+
+def log_programs(data: dict) -> None:
+    """One line per upcoming session, so a run log shows what the page shows."""
+    f = data.get("forecast") or {}
+    times = f.get("times") or []
+    for p in data.get("programs") or []:
+        for ses in p.get("sessions") or []:
+            st, en = datetime.fromisoformat(ses["start"]), datetime.fromisoformat(ses["end"])
+            rows = [i for i, t in enumerate(times)
+                    if st.replace(minute=0) <= datetime.fromisoformat(t) <= en]
+            if not rows:
+                print(f"site: {p['id']} {ses['date']}: beyond the forecast")
+                continue
+            pick = lambda k: [(f.get(k) or [None] * len(times))[i] for i in rows]
+            print(f"site: {p['id']} {ses['date']}: wind {pick('wind')} gust {pick('gust')} "
+                  f"dir {pick('dir')} wave {pick('wave')} temp {pick('temp_f')} rain% {pick('rain_pct')} "
+                  f"precip {pick('precip_in')} snow {pick('snow_in')} water {(data.get('water') or {}).get('temp_f')}")
 
 
 def main(argv: list) -> int:
@@ -209,7 +303,7 @@ def main(argv: list) -> int:
                      "briefing": {"gust_kn": cfg.get("gust_kn"), "min_hours": cfg.get("min_hours"),
                                   "agree": cfg.get("gust_agree_count"), "check_hours": cfg.get("check_hours"),
                                   "wave_flag_ft": cfg.get("wave_flag_ft")}},
-            "status": None, "forecast": None, "briefing": None}
+            "status": None, "forecast": None, "briefing": None, "programs": [], "water": None}
     try:
         data["status"] = status_part(now)
     except Exception as e:
@@ -220,6 +314,12 @@ def main(argv: list) -> int:
         live = None
         print(f"site: forecast part failed ({type(e).__name__}: {e})")
     data["briefing"] = (briefing_on_file() or {}) | {"live": live}
+    try:
+        data["programs"] = programs_part(now)
+        data["water"] = water_part()
+        log_programs(data)
+    except Exception as e:
+        print(f"site: programs part failed ({type(e).__name__}: {e})")
     (out / "data.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
     print(f"site: wrote {out / 'data.json'} ({(out / 'data.json').stat().st_size} bytes)")
     return 0
