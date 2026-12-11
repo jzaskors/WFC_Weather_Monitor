@@ -157,7 +157,7 @@ function wire(S) {
     const rect = svg.querySelector(`.hit[data-j="${j}"]`);
     const cx = j === 0 ? +rect.getAttribute('x') : j === S.rows.length - 1 ? +rect.getAttribute('x') + +rect.getAttribute('width') : +rect.getAttribute('x') + +rect.getAttribute('width') / 2;
     xh.setAttribute('x1', cx); xh.setAttribute('x2', cx); xh.setAttribute('opacity', '.35');
-    out.innerHTML = `<b>${esc(hr(r.d))}</b> · wind <b>${R(r.wind)}</b> kn (models ${R(r.lo)}–${R(r.hi)}) · gusts <b>${R(r.gust)}</b> · from ${cmp(r.dir)} ${arrow(r.dir, 14)}`;
+    out.innerHTML = `<b>${esc(hr(r.d))}</b> · wind <b>${R(r.wind)}</b> kn${r.lo != null && r.hi != null ? ` (models ${R(r.lo)}–${R(r.hi)})` : ""} · gusts <b>${R(r.gust)}</b> · from ${cmp(r.dir)} ${arrow(r.dir, 14)}`;
   };
   svg.querySelectorAll('.hit').forEach(h => {
     h.addEventListener('pointerenter', () => show(+h.dataset.j));
