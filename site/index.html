@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>West Harbor Weather</title>
-<meta name="description" content="Live wind, HALT/CLEAR calls, forecast and storm briefing status for The WaterFront Center, West Harbor, Oyster Bay.">
+<meta name="description" content="Live wind, whether kayak rentals and sailing are open or on a weather hold, and the forecast for The WaterFront Center, West Harbor, Oyster Bay.">
 <meta name="theme-color" content="#004680">
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* West Harbor Weather. Advisory only: this page never makes or changes a call. */
+/* West Harbor Weather. Advisory only: this page never makes or changes a call.
+   Public wording: the monitor's CLEAR shows as OPEN and its HALT as ON HOLD (see PUB in the script). */
 :root{--sea:#004680;--navy:#071d49;--ink:#0b1f2a;--mute:#4a5d68;--line:#d9e6ec;--pale:#f3f8fa;--bg:#edf3f6;--halt:#c62828;--clear:#1b7f3b;--mag:#b0136f;--gust:#1565a0;--wind:#5aa7d6}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
@@ -48,7 +49,9 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
 .call .ct{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:13px;font-weight:600;min-height:24px}
 .call .ct svg{width:24px;height:24px;flex:none}
 .call b{font-family:"Barlow Condensed",sans-serif;font-size:clamp(38px,13cqw,62px);line-height:.95;letter-spacing:.01em}
-.call small{font-size:12px;opacity:.94}
+.call .tr{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;font-weight:500;line-height:1.3;margin-top:5px}
+.call .tr svg{width:14px;height:14px;flex:none;margin-top:1px}
+.call .tr.chg{background:rgba(0,0,0,.22);border-radius:8px;padding:5px 8px;margin:7px -4px -2px}
 .call.HALT{background:linear-gradient(160deg,#d0302f,#b32020)}
 .call.CLEAR{background:linear-gradient(160deg,#218a45,#176d36)}
 .call.closed{background:linear-gradient(160deg,#75858f,#5f6f79)}
@@ -81,6 +84,7 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
 .tile .s{font-size:12px;color:var(--mute)}
 .tile.cold{background:#e6f0fb}
 @container (min-width:430px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:429px){.call .ct{min-height:36px}}
 
 /* stations */
 .trends{display:grid;gap:6px;font-size:13px;margin-bottom:12px}
@@ -145,7 +149,7 @@ table.hrs{max-width:560px}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .foot{margin:12px 0 0}
 
-/* storm briefing, HALT lines, programs */
+/* storm watch, wind limits, programs */
 .brief{border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
 .brief svg{width:28px;height:28px;flex:none;margin-top:1px}
 .brief b{display:block;font-size:16px}
@@ -233,7 +237,7 @@ footer a{color:#fff}
 <main><div class="wrap"><div id="app"><section class="sk"></section><section class="sk"></section><section class="sk"></section></div></div></main>
 <footer>
 <div class="wrap fg">
-<div><b>West Harbor Weather</b><p>Advisory. This page shows what the WFC weather monitor read; it does not make the call. Confirm lightning by eye and ear.</p></div>
+<div><b>West Harbor Weather</b><p>Weather guidance only. Conditions on the water change quickly, and the dock staff make the final call.</p></div>
 <div><b>Where the numbers come from</b><p>The WFC race dock weather station, Sagamore Yacht Club, the NOAA station at Kings Point, National Weather Service alerts, and forecast models through Open-Meteo.</p></div>
 <div><b>The WaterFront Center</b><p>1 West End Avenue, Oyster Bay, NY 11771<br>West Harbor, Oyster Bay</p></div>
 </div>
@@ -273,6 +277,53 @@ const sky = (code, snow) => {
   if (code === 2) return '⛅';
   return code === 1 ? '🌤️' : '☀️';
 };
+// What the public reads for the monitor's two calls.
+const PUB = {CLEAR: 'OPEN', HALT: 'ON HOLD'};
+const ARROW = {
+  flat: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  up: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11l8-8M5 3h6v6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  down: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M5 11h6V5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const inArc = (deg, arcs) => deg != null && (arcs || []).some(a => ((deg - a.from) % 360 + 360) % 360 <= ((a.to - a.from) % 360 + 360) % 360);
+
+// Where one activity is heading, from the forecast against its own limits.
+// Wording only: it never changes the call shown above it.
+function trendFor(a, s, f, site) {
+  const L = a.limits || {};
+  if (!f || !f.times || L.gust_halt == null || L.wind_halt == null) return null;
+  const hours = site.hours || {}, open = hours.open ?? 7, close = hours.close ?? 20;
+  const g = i => f.gust[i] || 0, w = i => f.wind[i] || 0;
+  const over = i => g(i) >= L.gust_halt || w(i) >= L.wind_halt || (L.offshore_halt != null && inArc(f.dir[i], site.offshore_arcs) && w(i) >= L.offshore_halt);
+  const calm = i => !over(i) && g(i) < (L.gust_resume ?? L.gust_halt) && w(i) < (L.wind_resume ?? L.wind_halt);
+  const near = i => !over(i) && (g(i) >= 0.85 * L.gust_halt || w(i) >= 0.85 * L.wind_halt);
+  const rows = f.times.map((t, i) => [new Date(t), i]);
+  const inHours = d => { const h = hourOf(d); return h >= open && h < close; };
+  const now = Date.now(), today = dayKey(new Date()), closeTxt = hm(close + ':00');
+  if (s.closed) {
+    const nxt = rows.filter(([d]) => d.getTime() > now && inHours(d));
+    if (!nxt.length) return null;
+    const k = dayKey(nxt[0][0]), day = nxt.filter(([d]) => dayKey(d) === k), bad = day.filter(([, i]) => over(i));
+    const name = k === today ? 'Today' : k === dayKey(new Date(now + 864e5)) ? 'Tomorrow' : fmtT(day[0][0], {weekday: 'long'});
+    return bad.length ? {dir: 'up', chg: true, text: `${name}: weather hold likely ${hr(bad[0][0])}–${hr(new Date(bad[bad.length - 1][0].getTime() + 3600e3))}`}
+      : {dir: 'flat', text: `${name}: looks good all day`};
+  }
+  const rest = rows.filter(([d]) => d.getTime() >= now - 3600e3 && dayKey(d) === today && inHours(d));
+  if (a.word === 'HALT') {
+    if (s.lightning) return {dir: 'flat', text: 'Lightning nearby. On hold until it passes'};
+    if (a.reasons.length && !a.reasons.some(r => /wind|gust/i.test(r))) return {dir: 'flat', text: 'On hold while the weather alert lasts'};
+    if (!rest.length) return null;
+    const k = rest.findIndex(([, i], j) => calm(i) && (j === rest.length - 1 || calm(rest[j + 1][1])));
+    if (k < 0) return {dir: 'flat', text: `Trending: on hold through ${closeTxt}`};
+    return {dir: 'down', chg: true, text: k === 0 ? 'Trending: reopening soon' : `Trending: reopening around ${hclock(rest[k][0])}`};
+  }
+  if (!rest.length) return null;
+  const o = rest.find(([, i]) => over(i));
+  if (o) return {dir: 'up', chg: true, text: o === rest[0] ? 'Trending: hold likely soon' : `Trending: hold likely around ${hclock(o[0])}`};
+  const n = rest.find(([, i]) => near(i));
+  if (n) return {dir: 'up', text: `Trending: near the limit around ${hclock(n[0])}`};
+  return {dir: 'flat', text: `Trending: steady through ${closeTxt}`};
+}
+
 const chip = (t, cls = '') => `<span class="chip ${cls}"><i></i>${esc(t)}</span>`;
 const tile = (k, v, unit, sub, cls = '', icon = '') => `<div class="tile ${cls}"><div class="k">${k}${icon ? `<span aria-hidden="true">${icon}</span>` : ''}</div><div class="v n">${v}<small>${unit}</small></div><div class="s">${sub}</div></div>`;
 const ICON = {
@@ -305,15 +356,15 @@ ${L('N', 0, 1)}${L('E', 90)}${L('S', 180)}${L('W', 270)}${ptr}
 <text x="110" y="149" text-anchor="middle" font-size="13" font-weight="600" fill="#4a5d68">kn</text></svg>`;
 }
 
-function callsPart(s, f) {
-  if (!s) return `<section class="s-calls"><div class="sh"><h2>Activity calls</h2></div><p class="m" style="margin:0">No reading from the monitor yet.</p></section>`;
+function callsPart(s, f, site) {
+  if (!s) return `<section class="s-calls"><div class="sh"><h2>On the water now</h2></div><p class="m" style="margin:0">No reading from the weather station yet.</p></section>`;
   const tiles = s.activities.map(a => {
-    const L = a.limits || {};
+    const t = trendFor(a, s, f, site);
     return `<div class="call ${s.closed ? 'closed' : esc(a.word)}"><div class="ct"><span>${esc(a.label)}</span>${s.closed ? '' : ICON[a.word] || ''}</div>
-<b>${s.closed ? 'CLOSED' : esc(a.word)}</b><small>HALT at ${R(L.wind_halt)} kn, gusts ${R(L.gust_halt)}</small></div>`;
+<b>${s.closed ? 'CLOSED' : esc(PUB[a.word] || a.word)}</b>${t ? `<div class="tr${t.chg ? ' chg' : ''}">${ARROW[t.dir]}<span>${esc(t.text)}</span></div>` : ''}</div>`;
   }).join('');
   const why = s.closed ? [] : s.activities.filter(a => a.word === 'HALT' && a.reasons.length)
-    .map(a => `<li><b>${esc(a.label)}:</b> ${a.reasons.map(esc).join('; ')}</li>`);
+    .map(a => `<li><b>${esc(a.label)}:</b> ${a.reasons.map(r => esc(r.split(' — MEASURED')[0])).join('; ')}</li>`);
   const chips = [];
   if (s.closed) chips.push(chip('Outside operating hours', 'idle'));
   // Lightning is only mentioned when there is some: a recent strike nearby, or thunderstorms in the forecast.
@@ -324,7 +375,7 @@ function callsPart(s, f) {
   }
   if (s.nws_alerts.length) s.nws_alerts.forEach(a => chips.push(chip('NWS: ' + a, 'warn')));
   else chips.push(chip('No NWS marine alerts'));
-  return `<section class="s-calls"><div class="sh"><h2>Activity calls</h2><span class="m">${s.closed ? 'calls start again at opening' : 'as staff were last told'}</span></div>
+  return `<section class="s-calls"><div class="sh"><h2>On the water now</h2><span class="m">${s.closed ? 'back at opening time' : 'weather status · updates every 10 min'}</span></div>
 <div class="calls">${tiles}</div>${why.length ? `<ul class="why">${why.join('')}</ul>` : ''}<div class="chips">${chips.join('')}</div></section>`;
 }
 
@@ -363,13 +414,11 @@ function stPart(s) {
 <div class="bar"><i style="width:${x.ok ? Math.round(x.weight / tot * 100) : 0}%"></i></div>
 <span class="ag n m">${x.ok ? R(x.age_min) + ' min old' : 'no data'}</span></div>`).join('');
   const trend = s.outlook.filter(l => /^(Wind|Pressure):/.test(l)).map(l => { const k = l.indexOf(':'); return `<div><b>${esc(l.slice(0, k))}</b> ${esc(l.slice(k + 1).trim())}</div>`; }).join('');
-  const fol = s.closed ? [] : s.outlook.filter(l => !/^(Wind|Pressure|Based)/.test(l));
   return `<section class="s-st"><div class="sh"><h2>Stations</h2><span class="m">wind / gusts · bar = weight in the blend</span></div>
-${trend ? `<div class="trends">${trend}</div>` : ''}<div class="stlist">${rows}</div>
-${fol.length ? `<h3>Monitor outlook</h3><ul class="plain m">${fol.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}</section>`;
+${trend ? `<div class="trends">${trend}</div>` : ''}<div class="stlist">${rows}</div></section>`;
 }
 
-// ---- Next 12 hours: gust line over a sustained-wind area, HALT line drawn across ----
+// ---- Next 12 hours: gust line over a sustained-wind area, each activity's limit drawn across ----
 let CH = null, HOVER = null, TABLE_OPEN = false;
 const chartRo = new ResizeObserver(() => drawChart());
 const hclock = d => clock(d).replace(':00', '');
@@ -391,13 +440,13 @@ function hoursPart(f, s, site) {
   const peak = rows.reduce((a, r) => G(r[1]) > G(a[1]) ? r : a, rows[0]);
   const kay = rows.find(([, i]) => G(i) >= gh || Wd(i) >= wh), sail = rows.find(([, i]) => G(i) >= sgh || Wd(i) >= swh);
   const pk = `Gusts peak near ${R(G(peak[1]))} kn around ${hclock(peak[0])}.`;
-  const lead = sail ? `Forecast reaches the sailing HALT line at ${hclock(sail[0])}${kay && kay[0] < sail[0] ? `, and the kayak HALT line at ${hclock(kay[0])}` : ''}. ${pk}`
-    : kay ? `Forecast reaches the kayak HALT line at ${hclock(kay[0])}. ${pk}`
-    : `${pk} The forecast stays under both HALT lines.`;
+  const lead = sail ? `Forecast reaches the sailing limit at ${hclock(sail[0])}${kay && kay[0] < sail[0] ? `, and the kayak limit at ${hclock(kay[0])}` : ''}. ${pk}`
+    : kay ? `Forecast reaches the kayak limit at ${hclock(kay[0])}. ${pk}`
+    : `${pk} The forecast stays under both activity limits.`;
   const has = k => f[k] && rows.some(([, i]) => f[k][i] != null);
   const tr = rows.map(([d, i], k) => `<tr><td class="n">${k === 0 ? 'Now' : esc(hclock(d))}</td><td class="n${G(i) >= gh ? ' over' : ''}">${R(f.gust[i])} kn</td><td class="n${Wd(i) >= wh ? ' over' : ''}">${R(f.wind[i])} kn</td><td>${esc(cmp(f.dir[i]))}</td>${has('rain_pct') ? `<td class="n">${R(f.rain_pct[i])}%</td>` : ''}${has('temp_f') ? `<td class="n">${R(f.temp_f[i])}°</td>` : ''}</tr>`).join('');
   return `<section class="s-hours"><div class="sh"><h2>Next 12 hours</h2><span class="m">middle of ${f.models.length} forecast models, knots</span></div><p class="lead">${esc(lead)}</p>
-<div class="key"><span><i class="kl"></i>Gusts</span><span><i class="ka"></i>Sustained wind</span><span><i class="kh"></i>HALT line</span><span>Arrows: where the wind is from</span></div>
+<div class="key"><span><i class="kl"></i>Gusts</span><span><i class="ka"></i>Sustained wind</span><span><i class="kh"></i>Activity limit</span><span>Arrows: where the wind is from</span></div>
 <div class="fig" id="fig"><svg id="wx" tabindex="0" role="img" aria-label="Chart of forecast gusts and sustained wind for the next 12 hours. ${esc(lead)} The same numbers are in the hourly table below."></svg><div class="tip" id="tip" hidden></div></div>
 <details id="tbl"${TABLE_OPEN ? ' open' : ''}><summary>Hourly numbers</summary><div class="scroll"><table class="hrs"><thead><tr><th>Time</th><th>Gusts</th><th>Sustained</th><th>From</th>${has('rain_pct') ? '<th>Rain</th>' : ''}${has('temp_f') ? '<th>Temp</th>' : ''}</tr></thead><tbody>${tr}</tbody></table></div></details></section>`;
 }
@@ -436,11 +485,11 @@ function drawChart() {
     o += `<text x="${m.l - 7}" y="${f1(y(v) + 4)}" font-size="11" text-anchor="end" fill="#4a5d68">${v}</text>`;
   }
   o += `<text x="${m.l - 7}" y="${m.t - 12}" font-size="11" text-anchor="end" fill="#4a5d68">kn</text>`;
-  // HALT zone and lines
+  // over-the-limit zone and lines
   o += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${f1(y(gh) - m.t)}" fill="#c62828" fill-opacity=".06"/>`;
   const peakK = rows.reduce((a, _, k) => G(k) > G(a) ? k : a, 0);
-  // each HALT line ends in its name and number, in the right margin, clear of the data
-  const halt = (v, name) => { const wide = W >= 560, tx = W - m.r + 8, t = wide ? [`${name} HALT`, `gusts ${v} kn`] : [name.split(' ')[0], `HALT ${v}`];
+  // each limit line ends in its name and number, in the right margin, clear of the data
+  const halt = (v, name) => { const wide = W >= 560, tx = W - m.r + 8, t = wide ? [`${name} limit`, `gusts ${v} kn`] : [name.split(' ')[0], `limit ${v}`];
     return `<line x1="${m.l}" x2="${W - m.r + 4}" y1="${f1(y(v))}" y2="${f1(y(v))}" stroke="#c62828" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${tx}" y="${f1(y(v) - 2)}" font-size="12" font-weight="600" fill="#8e1c1c">${t[0]}</text><text x="${tx}" y="${f1(y(v) + 12)}" font-size="12" fill="#8e1c1c">${t[1]}</text>`; };
   // sustained area, gust line
   const pts = fn => rows.map((_, k) => `${f1(x(k))},${f1(y(fn(k)))}`).join(' L');
@@ -549,9 +598,9 @@ function daysPart(f, s, site) {
     const span = test => { const h = day.filter(([, i]) => test(f.wind[i] || 0, f.gust[i] || 0)); return h.length ? `${hr(h[0][0])}–${hr(new Date(h[h.length - 1][0].getTime() + 3600e3))}` : null; };
     const pk = span((w, g) => w >= pw || g >= pg), sl = span((w, g) => w >= sw || g >= sg);
     const pills = [];
-    if (sl) pills.push(chip(`Reaches sailing HALT line ${sl}`, 'warn'));
-    if (pk) pills.push(chip(`Reaches kayak HALT line ${pk}`, 'warn'));
-    if (!pk && !sl) pills.push(chip('Stays under both HALT lines'));
+    if (sl) pills.push(chip(`Sailing hold likely ${sl}`, 'warn'));
+    if (pk) pills.push(chip(`Kayak hold likely ${pk}`, 'warn'));
+    if (!pk && !sl) pills.push(chip('Good for kayaks and sailing'));
     if (rp.length && Math.max(...rp) >= 40) pills.push(chip(`Rain chance up to ${R(Math.max(...rp))}%`, 'idle'));
     if (day.length < close - open) pills.push(chip(`Forecast covers until ${hr(new Date(day[day.length - 1][0].getTime() + 3600e3))}`, 'idle'));
     const range = R(wmin) === R(wmax) ? `${R(wmax)}` : `${R(wmin)}–${R(wmax)}`;
@@ -566,7 +615,7 @@ ${sp ? `${sp}<div class="sparkx"><span>${hr(day[0][0])}</span><span>${hr(new Dat
   if (!cards) return '';
   const failed = f.models_failed && f.models_failed.length ? ` ${f.models_failed.map(esc).join(', ')} did not answer.` : '';
   return `<section class="s-days"><div class="sh"><h2>3-day outlook</h2><span class="m">open hours, ${hm(open + ':00')} to ${hm(close + ':00')}</span></div><div class="days">${cards}</div>
-<p class="m foot">Small charts show gusts over sustained wind; the dashed line is the kayak HALT line (gusts ${R(pg)} kn). Middle of ${f.models.length} models (${f.models.map(esc).join(', ')}).${failed} Models often run light on sustained wind at the dock. Waves are estimated from wind and fetch.</p></section>`;
+<p class="m foot">Small charts show gusts over sustained wind; the dashed line is the kayak limit (gusts ${R(pg)} kn). Middle of ${f.models.length} models (${f.models.map(esc).join(', ')}).${failed} Models often run light on sustained wind at the dock. Waves are estimated from wind and fetch.</p></section>`;
 }
 
 function briefPart(b, site) {
@@ -585,9 +634,9 @@ function briefPart(b, site) {
     box = `<div class="brief quiet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1b7f3b"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <div><b>No storm in the next 3 days</b><span>${esc(live ? live.headline + '.' : 'Forecast models could not be read this time.')}</span></div></div>`;
   }
-  const onfile = of ? `<p style="margin:10px 0 0;font-size:14px"><b>Briefing on file</b> for the storm starting ${esc(dayName(new Date(of.start)))} ${esc(clock(new Date(of.start)))}, forecast gusts ${R(of.gust)} kn${of.daybefore ? '. Day-before briefing sent.' : '.'}</p>`
-    : `<p class="m" style="margin:10px 0 0">No briefing in force. The check runs at ${esc(ch)}. A storm is ${R(cfg.gust_kn)} kn gusts in ${R(cfg.agree)} or more models for ${R(cfg.min_hours)} hours.</p>`;
-  return `<section class="s-brief"><div class="sh"><h2>Storm briefing</h2></div>${box}${onfile}</section>`;
+  const onfile = of ? `<p style="margin:10px 0 0;font-size:14px"><b>Storm briefing issued</b> for the storm starting ${esc(dayName(new Date(of.start)))} ${esc(clock(new Date(of.start)))}, forecast gusts ${R(of.gust)} kn${of.daybefore ? '. Day-before briefing sent.' : '.'}</p>`
+    : `<p class="m" style="margin:10px 0 0">Checked at ${esc(ch)} every day. A storm here means gusts of ${R(cfg.gust_kn)} kn or more for ${R(cfg.min_hours)} hours.</p>`;
+  return `<section class="s-brief"><div class="sh"><h2>Storm watch</h2></div>${box}${onfile}</section>`;
 }
 
 function linesPart(s) {
@@ -595,9 +644,9 @@ function linesPart(s) {
   const kn = v => v == null ? '–' : R(v);
   const rows = s.activities.map(a => { const L = a.limits || {};
     return `<tr><td>${esc(a.label)}</td><td class="n">${kn(L.wind_halt)}</td><td class="n">${kn(L.gust_halt)}</td><td class="n">${kn(L.offshore_halt)}</td><td class="n">${R(L.wind_resume)} / ${R(L.gust_resume)}</td></tr>`; }).join('');
-  return `<section class="s-lines"><div class="sh"><h2>HALT lines</h2><span class="m">knots</span></div>
-<table class="lim"><thead><tr><th></th><th>Sustained</th><th>Gusts</th><th>Offshore</th><th>Clears below</th></tr></thead><tbody>${rows}</tbody></table>
-<p class="m foot">CLEAR needs 3 checks in a row under the line. Lightning within 3 mi or a Gale Warning is a HALT.</p></section>`;
+  return `<section class="s-lines"><div class="sh"><h2>Wind limits</h2><span class="m">knots</span></div>
+<table class="lim"><thead><tr><th></th><th>Sustained</th><th>Gusts</th><th>Offshore</th><th>Reopens below</th></tr></thead><tbody>${rows}</tbody></table>
+<p class="m foot">An activity goes on hold at its limit and reopens after three checks in a row below it. Lightning within 3 miles or a Gale Warning also means a hold.</p></section>`;
 }
 
 function progsPart(progs) {
@@ -622,7 +671,7 @@ function render(d) {
   const now = nowPart(s, d), hours = hoursPart(d.forecast, s, d.site);
   const bottom = briefPart(d.briefing, d.site) + progsPart(d.programs);
   app.className = (hours ? '' : 'nofc ') + (now ? '' : 'nostat');
-  app.innerHTML = callsPart(s, d.forecast) + now + linesPart(s) + hours + stPart(s) + daysPart(d.forecast, s, d.site) + (bottom ? `<div class="bottom">${bottom}</div>` : '');
+  app.innerHTML = callsPart(s, d.forecast, d.site) + now + linesPart(s) + hours + stPart(s) + daysPart(d.forecast, s, d.site) + (bottom ? `<div class="bottom">${bottom}</div>` : '');
   LOADED = true;
   bindChart();
 }
