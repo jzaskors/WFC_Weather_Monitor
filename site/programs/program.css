@@ -23,6 +23,10 @@ header .when{font-size:17px;font-weight:600;margin-top:4px}
 header .upd{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px;opacity:.9}
 .dot{width:8px;height:8px;border-radius:50%;background:#7ee2a0;flex:none}
 .dot.stale{background:#ffb74d}
+header{position:relative}
+.cta{display:inline-block;margin-top:14px;background:#fff;color:#004680;font-weight:600;font-size:15px;text-decoration:none;padding:10px 16px;border-radius:10px;box-shadow:0 1px 2px rgba(7,29,73,.25)}
+.cta:hover{background:#e8f1f7}
+.cta span{font-size:18px;line-height:1;margin-left:2px}
 section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tile{background:var(--pale);border-radius:12px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:2px}
@@ -56,6 +60,7 @@ footer a{color:#fff}
   section{border-radius:0;border-width:0 0 1px}
 }
 @media(min-width:700px){
+  .cta{position:absolute;right:var(--gut);bottom:20px;margin:0}
   .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 }
 @media(min-width:600px){

@@ -12,45 +12,98 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* West Harbor Weather. Advisory only: this page never makes or changes a call. */
-:root{--sea:#004680;--ink:#0b1f2a;--mute:#4a5d68;--line:#d9e6ec;--pale:#f3f8fa;--bg:#edf3f6;--halt:#c62828;--clear:#1b7f3b;--mag:#b0136f;--gust:#1565a0;--wind:#5aa7d6}
+:root{--sea:#004680;--navy:#071d49;--ink:#0b1f2a;--mute:#4a5d68;--line:#d9e6ec;--pale:#f3f8fa;--bg:#edf3f6;--halt:#c62828;--clear:#1b7f3b;--mag:#b0136f;--gust:#1565a0;--wind:#5aa7d6}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column}
 h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
-h1{font-size:28px;font-weight:700}
-h2{font-size:24px;font-weight:700}
+h1{font-size:38px;font-weight:700}
+h2{font-size:22px;font-weight:700}
+h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px}
 a{color:#0b5f86}
 .n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .m{color:var(--mute);font-size:13px}
 .wrap{width:100%;max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
-header{background:var(--sea);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 14px}
-header .row{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap}
+header{background:var(--sea);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 16px}
+header .row{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:14px}
 .brand{display:block;flex:none}
 .brand img{display:block;height:46px;width:auto}
-header h1{margin-top:14px}
 header nav{display:flex;gap:4px;margin-left:-10px}
 header nav a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:9px 12px;border-radius:8px;white-space:nowrap}
 header nav a.on{background:rgba(255,255,255,.16)}
 header nav a:hover{background:rgba(255,255,255,.24)}
-header .upd{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:6px}
+header .when{font-size:17px;font-weight:600;margin-top:4px}
+header .upd{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px;opacity:.9}
 .dot{width:8px;height:8px;border-radius:50%;background:#7ee2a0;flex:none}
 .dot.stale{background:#ffb74d}
 main{flex:1}
 #app{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 0 20px}
 section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-bottom:12px}
+.sh a{font-size:13px;font-weight:600;text-decoration:none}
+
+/* calls */
 .calls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.call{border-radius:14px;padding:12px 12px 10px;color:#fff;display:flex;flex-direction:column;gap:2px}
-.call b{font-family:"Barlow Condensed",sans-serif;font-size:42px;line-height:1}
-.call span{font-size:13px}
-.call small{font-size:12px;opacity:.92}
-.call.HALT{background:var(--halt)}.call.CLEAR{background:var(--clear)}.call.closed{background:#6b7c86}
-.why{margin:8px 0 0;padding-left:18px;font-size:14px}
-.now{display:flex;gap:14px;align-items:center;margin-top:10px}
-.big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:64px;line-height:1}
-.box{background:var(--pale);border-radius:10px;padding:10px 12px;margin-top:12px;display:flex;flex-direction:column;gap:8px}
-.st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline}
-.bar{height:6px;background:#dbe8ee;border-radius:3px;overflow:hidden}.bar i{display:block;height:6px;background:var(--sea)}
-.lead{margin:6px 0 0;font-size:16px}
+.call{border-radius:14px;padding:12px 14px 12px;color:#fff;display:flex;flex-direction:column;gap:3px}
+.call .ct{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:13px;font-weight:600;min-height:24px}
+.call .ct svg{width:24px;height:24px;flex:none}
+.call b{font-family:"Barlow Condensed",sans-serif;font-size:clamp(38px,13cqw,62px);line-height:.95;letter-spacing:.01em}
+.call small{font-size:12px;opacity:.94}
+.call.HALT{background:linear-gradient(160deg,#d0302f,#b32020)}
+.call.CLEAR{background:linear-gradient(160deg,#218a45,#176d36)}
+.call.closed{background:linear-gradient(160deg,#75858f,#5f6f79)}
+.why{margin:10px 0 0;padding-left:18px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--pale);border:1px solid var(--line);border-radius:999px;padding:4px 11px 4px 9px;font-size:12.5px;font-weight:500;color:#22363f}
+.chip i{width:7px;height:7px;border-radius:50%;background:#2e9d57;flex:none}
+.chip.warn{background:#fdecec;border-color:#f1c4c4;color:#8e1c1c}.chip.warn i{background:var(--halt)}
+.chip.idle i{background:#8a9aa3}
+.chip.off{background:#fbeaf4;border-color:#ecc3dc;color:#8a0f57}.chip.off i{background:var(--mag)}
+
+/* now */
+.s-calls,.s-now,.s-st{container-type:inline-size}
+.nowgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.dialrow{display:flex;align-items:center;gap:16px}
+.dial{width:150px;height:150px;flex:none}
+.facts{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.facts .fk{font-size:12px;color:var(--mute)}
+.facts .fv{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:40px;line-height:.95}
+.facts .fv small{font-size:18px;font-weight:600}
+.facts .fd{font-size:15px;margin:2px 0 5px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{background:var(--pale);border-radius:12px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:2px}
+.tile .k{font-size:12px;color:var(--mute);display:flex;align-items:center;justify-content:space-between;gap:4px}
+.tile .k span{font-size:17px;line-height:1}
+.tile .v{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:32px;line-height:1}
+.tile .v small{font-size:16px;font-weight:600}
+.tile .s{font-size:12px;color:var(--mute)}
+.tile.cold{background:#e6f0fb}
+@container (min-width:430px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (min-width:540px){
+  .nowgrid{grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* stations */
+.trends{display:grid;gap:6px;font-size:13px;margin-bottom:12px}
+.trends div{background:var(--pale);border-radius:10px;padding:8px 10px}
+.stlist{display:grid;gap:12px}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:baseline}
+.st .nm{font-size:14px;font-weight:500}
+.st .vl{font-size:14px;font-weight:600}
+.st .ag{font-size:12px;text-align:right}
+.bar{height:6px;background:#dbe8ee;border-radius:3px;overflow:hidden;align-self:center}.bar i{display:block;height:6px;background:var(--sea);border-radius:3px}
+.st.wfc .bar i{background:var(--mag)}
+.st.down .nm,.st.down .vl{color:var(--mute)}
+ul.plain{margin:0;padding-left:18px}
+ul.plain li+li{margin-top:4px}
+@container (min-width:560px){
+  .trends{grid-template-columns:1fr 1fr;gap:8px}
+  .stlist{grid-template-columns:1fr 1fr;gap:14px 32px}
+}
+
+/* 12-hour chart */
+.lead{margin:0;font-size:16px}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:10px;align-items:center}
 .key i{display:inline-block;vertical-align:middle;margin-right:5px}
 .key .kl{width:18px;height:0;border-top:3px solid var(--gust)}
@@ -64,26 +117,57 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
 .tip b{display:block;font-size:13px;margin-bottom:2px}
 .tip div{display:flex;justify-content:space-between;gap:10px}
 .tip div span:last-child{font-weight:600}
-details{margin-top:10px}
+details{margin-top:8px}
 summary{cursor:pointer;font-size:14px;font-weight:600;color:#0b5f86;padding:6px 0}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;max-width:560px;font-size:14px}
-th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 th{font-size:12px;color:var(--mute);font-weight:600}
+tbody tr:last-child td{border-bottom:0}
 td.over{color:var(--halt);font-weight:600}
-.days{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
-.day{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
-.day .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+table.hrs{max-width:560px}
+
+/* 3-day outlook */
+.days{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.day{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.day .hd{display:flex;align-items:center;gap:10px}
+.day .hd .dn{font-size:16px;font-weight:600}
+.day .hd .sky{font-size:26px;line-height:1;margin-left:auto}
+.day .hd .tp{font-size:15px}
+.day .hd .tp b{font-weight:600}
+.spark{display:block;width:100%;height:auto}
+.sparkx{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:-6px}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.trio div div:first-child{font-size:12px;color:var(--mute)}
-.trio div div:last-child{font-weight:600}
+.trio .k{font-size:12px;color:var(--mute)}
+.trio .v{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:24px;line-height:1.05}
+.trio .v small{font-size:14px;font-weight:600}
+.trio .s{font-size:12px;color:var(--mute)}
 .hot{color:var(--halt)}
-.brief{border-radius:12px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.foot{margin:12px 0 0}
+
+/* storm briefing, HALT lines, programs */
+.brief{border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.brief svg{width:28px;height:28px;flex:none;margin-top:1px}
+.brief b{display:block;font-size:16px}
+.brief span{font-size:14px}
 .brief.quiet{background:#eef7f1}.brief.quiet b{color:#14663a}
 .brief.storm{background:#fdecec}.brief.storm b{color:var(--halt)}
-ul.plain{margin:6px 0 0;padding-left:18px}
-footer{background:#071d49;color:#dcebf2;padding:22px 0 calc(24px + env(safe-area-inset-bottom));font-size:13px}
+table.lim{font-size:14px}
+table.lim th,table.lim td{padding:8px 4px}
+table.lim th:first-child,table.lim td:first-child{padding-left:0}
+table.lim th:last-child,table.lim td:last-child{padding-right:0}
+table.lim td:first-child{font-weight:600}
+table.lim th{vertical-align:bottom}
+.prog{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;text-decoration:none;color:var(--ink)}
+.prog+.prog{margin-top:8px}
+.prog b{font-size:15px}
+.prog .chev{font-size:22px;line-height:1;color:#0b5f86}
+a.prog:hover{background:var(--pale);border-color:#bcd3dd}
+.prog.soon{color:var(--mute);background:var(--pale);border-color:transparent}
+
+footer{background:var(--navy);color:#dcebf2;padding:22px 0 calc(24px + env(safe-area-inset-bottom));font-size:13px}
 footer .fg{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 footer b{display:block;color:#fff;font-size:14px;margin-bottom:4px}
 footer p{margin:0}
@@ -92,30 +176,44 @@ footer a{color:#fff}
 .marks .lg{height:40px;width:auto}
 .marks .bd{height:64px;width:auto}
 .err{padding:24px 18px}
+.sk{height:150px;border-color:transparent;background:linear-gradient(100deg,#fff 30%,#f3f8fa 50%,#fff 70%);background-size:300% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+.bottom{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media(max-width:599px){
   main .wrap{padding:0}
-  #app{gap:0;padding:0}
+  #app,.bottom{gap:0;padding:0}
   section{border-radius:0;border-width:0 0 1px}
 }
 @media(min-width:600px){
-  h1{font-size:36px}
   .brand img{height:58px}
+  section{box-shadow:0 1px 2px rgba(7,29,73,.04),0 6px 18px rgba(7,29,73,.04)}
+  .dial{width:170px;height:170px}
   .days{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fig{height:300px}
   footer .fg{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
 }
 @media(min-width:900px){
-  #app{grid-template-columns:5fr 7fr;gap:16px;padding:20px 0 28px;grid-template-areas:"calls now" "lines now" "hours hours" "days days" "brief brief"}
-  .s-calls{grid-area:calls}.s-now{grid-area:now}.s-lines{grid-area:lines}.s-hours{grid-area:hours}.s-days{grid-area:days}.s-brief{grid-area:brief}
+  #app{grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;padding:20px 0 28px}
+  #app>*{grid-column:1/-1}
+  #app>.s-calls{grid-column:1/span 5}
+  #app>.s-now{grid-column:6/span 7}
+  #app.nostat>.s-calls{grid-column:1/-1}
   section{padding:20px 22px 22px}
-  .call{padding:16px 16px 14px}
-  .call b{font-size:60px}
-  #app{grid-template-rows:auto 1fr}
-  .nowgrid{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:22px;align-items:start;margin-top:10px}
-  .nowgrid .now{margin-top:0}
-  .nowgrid .box{margin-top:0}
-  .fig{height:340px}
-  .brief{max-width:760px}
+  .sh{margin-bottom:14px}
+  .call{padding:16px 18px 16px}
+  .fig{height:330px}
+  .bottom{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .bottom>.s-progs:nth-child(3){grid-column:1/-1}
+}
+@media(min-width:1100px){
+  #app>.s-hours{grid-column:1/span 8}
+  #app>.s-st{grid-column:9/span 4}
+  #app.nofc>.s-st,#app.nostat>.s-hours{grid-column:1/-1}
+  .bottom{display:flex}
+  .bottom>section{flex:4 1 0}
+  .bottom>.s-brief{flex-grow:5}
+  .bottom>.s-progs{flex-grow:3}
 }
 </style>
 </head>
@@ -127,10 +225,11 @@ footer a{color:#fff}
 <nav aria-label="Pages"><a class="on" href="./" aria-current="page">Live conditions</a><a href="programs/">Programs</a></nav>
 </div>
 <h1>West Harbor Weather</h1>
+<div class="when" id="when">The WaterFront Center, Oyster Bay</div>
 <div class="upd"><span class="dot" id="dot"></span><span id="upd">Loading the latest reading…</span></div>
 </div>
 </header>
-<main><div class="wrap"><div id="app"></div></div></main>
+<main><div class="wrap"><div id="app"><section class="sk"></section><section class="sk"></section><section class="sk"></section></div></div></main>
 <footer>
 <div class="wrap fg">
 <div><b>West Harbor Weather</b><p>Advisory. This page shows what the WFC weather monitor read; it does not make the call. Confirm lightning by eye and ear.</p></div>
@@ -142,67 +241,122 @@ footer a{color:#fff}
 <script>
 {
 const app = document.getElementById('app');
+let LOADED = false;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const R = v => v == null ? '–' : Math.round(v);
+const R = v => v == null || isNaN(v) ? '–' : Math.round(v);
 const COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-const cmp = d => d == null ? '' : COMPASS[Math.round(((d % 360) / 22.5)) % 16];
+const cmp = d => d == null ? '' : COMPASS[Math.round(((d % 360 + 360) % 360) / 22.5) % 16];
 const TZ = 'America/New_York';
 const fmtT = (d, o) => new Intl.DateTimeFormat('en-US', Object.assign({timeZone: TZ}, o)).format(d);
 const clock = d => fmtT(d, {hour: 'numeric', minute: '2-digit'});
 const hr = d => fmtT(d, {hour: 'numeric'}).replace(' AM', 'a').replace(' PM', 'p');
 const dayName = d => fmtT(d, {weekday: 'short', month: 'short', day: 'numeric'});
-const dayKey = d => fmtT(d, {year: 'numeric', month: '2-digit', day: '2-digit'});
+const dayKey = d => new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'}).format(d);
 const hourOf = d => +fmtT(d, {hour: 'numeric', hour12: false}) % 24;
+const hm = s => { if (!s) return ''; const [h, m] = s.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
+// "2026-12-11T16:27" (already local) to "4:27 PM"
+const localClock = s => { const m = /T(\d\d):(\d\d)/.exec(s || ''); return m ? `${+m[1] % 12 || 12}:${m[2]} ${+m[1] < 12 ? 'AM' : 'PM'}` : ''; };
+// NWS wind chill (F, mph). Equal to air temp when it does not apply.
+const chill = (t, kn) => {
+  if (t == null || kn == null) return null;
+  const v = kn * 1.15078;
+  return t <= 50 && v >= 3 ? 35.74 + 0.6215 * t - 35.75 * v ** 0.16 + 0.4275 * t * v ** 0.16 : t;
+};
+const sky = (code, snow) => {
+  if (code == null) return '';
+  if (snow > 0 || [71, 73, 75, 77, 85, 86].includes(code)) return '🌨️';
+  if (code >= 95) return '⛈️';
+  if (code >= 51) return '🌧️';
+  if (code === 45 || code === 48) return '🌫️';
+  if (code === 3) return '☁️';
+  if (code === 2) return '⛅';
+  return code === 1 ? '🌤️' : '☀️';
+};
+const chip = (t, cls = '') => `<span class="chip ${cls}"><i></i>${esc(t)}</span>`;
+const tile = (k, v, unit, sub, cls = '', icon = '') => `<div class="tile ${cls}"><div class="k">${k}${icon ? `<span aria-hidden="true">${icon}</span>` : ''}</div><div class="v n">${v}<small>${unit}</small></div><div class="s">${sub}</div></div>`;
+const ICON = {
+  CLEAR: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff" fill-opacity=".22"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  HALT: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 1.5h8.2l6.4 6.4v8.2l-6.4 6.4H7.9l-6.4-6.4V7.9z" fill="#fff" fill-opacity=".22"/><path d="M12 6.8v6.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17" r="1.5" fill="#fff"/></svg>'
+};
 
-function compassSvg(dir, arcs) {
-  const P = (a, r) => [70 + r * Math.sin(a * Math.PI / 180), 70 - r * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(1));
+// Wind dial: speed in the middle, a marker on the rim where the wind comes from.
+function dialSvg(o, arcs) {
+  const P = (a, r) => [100 + r * Math.sin(a * Math.PI / 180), 100 - r * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(1));
+  let t = '';
+  for (let a = 0; a < 360; a += 10) {
+    const big = a % 90 === 0, mid = a % 30 === 0;
+    t += `<line x1="${P(a, 88)[0]}" y1="${P(a, 88)[1]}" x2="${P(a, big ? 79 : mid ? 82 : 84.5)[0]}" y2="${P(a, big ? 79 : mid ? 82 : 84.5)[1]}" stroke="${big ? '#4a5d68' : '#a9bcc6'}" stroke-width="${big ? 2 : 1}"/>`;
+  }
   const wedges = (arcs || []).map(a => {
-    const s = P(a.from, 58), e = P(a.to, 58), span = ((a.to - a.from) % 360 + 360) % 360;
-    return `<path d="M70 70 L${s} A58 58 0 ${span > 180 ? 1 : 0} 1 ${e} Z" fill="#b0136f" fill-opacity=".16"/>`;
+    const s = P(a.from, 88), e = P(a.to, 88), span = ((a.to - a.from) % 360 + 360) % 360, lg = span > 180 ? 1 : 0;
+    return `<path d="M100 100 L${s} A88 88 0 ${lg} 1 ${e} Z" fill="#b0136f" fill-opacity=".09"/><path d="M${s} A88 88 0 ${lg} 1 ${e}" fill="none" stroke="#b0136f" stroke-width="5"/>`;
   }).join('');
-  const arrow = dir == null ? '' : `<g transform="rotate(${dir} 70 70)"><line x1="70" y1="16" x2="70" y2="58" stroke="#004680" stroke-width="5" stroke-linecap="round"/><path d="M60 50 L70 66 L80 50 Z" fill="#004680"/></g>`;
-  return `<svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Compass: wind from ${esc(cmp(dir))}, offshore sector shaded" style="flex:none">
-<circle cx="70" cy="70" r="58" fill="#e9f3f7" stroke="#9fbfcd" stroke-width="1.5"/>${wedges}
-<text x="70" y="25" text-anchor="middle" font-size="12" font-weight="600" fill="#0b1f2a">N</text><text x="121" y="74" text-anchor="middle" font-size="12" fill="#4a5d68">E</text>
-<text x="70" y="124" text-anchor="middle" font-size="12" fill="#4a5d68">S</text><text x="19" y="74" text-anchor="middle" font-size="12" fill="#4a5d68">W</text>${arrow}</svg>`;
+  const dir = o.dir_deg;
+  const mark = dir == null ? '' : `<path d="M100 31 L87.5 3 L112.5 3 Z" transform="rotate(${Math.round(dir)} 100 100)" fill="#004680" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
+  const L = (ch, a, bold) => `<text x="${P(a, 61)[0]}" y="${+P(a, 61)[1] + 4.5}" text-anchor="middle" font-size="12" font-weight="${bold ? 700 : 500}" fill="${bold ? '#0b1f2a' : '#4a5d68'}">${ch}</text>`;
+  return `<svg class="dial" viewBox="0 0 200 200" role="img" aria-label="Wind ${R(o.wind_kn)} knots from ${esc(o.dir_compass || cmp(dir))}. The shaded arc is offshore for kayaks.">
+<circle cx="100" cy="100" r="88" fill="#f3f8fa" stroke="#c9dae2" stroke-width="1.5"/>${wedges}${t}
+${L('N', 0, 1)}${L('E', 90)}${L('S', 180)}${L('W', 270)}${mark}
+<text x="100" y="116" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-size="62" font-weight="700" fill="#0b1f2a">${R(o.wind_kn)}</text>
+<text x="100" y="134" text-anchor="middle" font-size="13" font-weight="600" fill="#4a5d68">kn</text></svg>`;
 }
 
 function callsPart(s) {
-  if (!s) return `<section class="s-calls"><h2>Activity calls</h2><p class="m">No reading from the monitor yet.</p></section>`;
+  if (!s) return `<section class="s-calls"><div class="sh"><h2>Activity calls</h2></div><p class="m" style="margin:0">No reading from the monitor yet.</p></section>`;
   const tiles = s.activities.map(a => {
     const L = a.limits || {};
-    const line = `HALT at ${R(L.wind_halt)} kn, gusts ${R(L.gust_halt)}`;
-    return `<div class="call ${s.closed ? 'closed' : esc(a.word)}"><span><b style="font-size:13px;font-family:Inter,sans-serif;font-weight:600">${esc(a.label)}</b></span>
-<b>${s.closed ? 'CLOSED' : esc(a.word)}</b><small>${esc(line)}</small></div>`;
+    return `<div class="call ${s.closed ? 'closed' : esc(a.word)}"><div class="ct"><span>${esc(a.label)}</span>${s.closed ? '' : ICON[a.word] || ''}</div>
+<b>${s.closed ? 'CLOSED' : esc(a.word)}</b><small>HALT at ${R(L.wind_halt)} kn, gusts ${R(L.gust_halt)}</small></div>`;
   }).join('');
   const why = s.closed ? [] : s.activities.filter(a => a.word === 'HALT' && a.reasons.length)
     .map(a => `<li><b>${esc(a.label)}:</b> ${a.reasons.map(esc).join('; ')}</li>`);
-  const notes = [];
-  if (s.closed) notes.push('Outside operating hours. Calls start again at opening.');
-  else notes.push('The calls staff were last told.');
-  notes.push(s.lightning ? `Lightning ${R(s.lightning.distance_mi)} mi away, ${R(s.lightning.minutes_ago)} min ago.` : 'No lightning within 3 mi.');
-  notes.push(s.nws_alerts.length ? 'NWS: ' + s.nws_alerts.map(esc).join(', ') + '.' : 'No NWS marine alerts.');
-  return `<section class="s-calls"><div class="calls">${tiles}</div>${why.length ? `<ul class="why">${why.join('')}</ul>` : ''}<p class="m" style="margin:8px 0 0">${notes.join(' ')}</p></section>`;
+  const chips = [];
+  if (s.closed) chips.push(chip('Outside operating hours', 'idle'));
+  chips.push(s.lightning ? chip(`Lightning ${R(s.lightning.distance_mi)} mi away, ${R(s.lightning.minutes_ago)} min ago`, 'warn') : chip('No lightning within 3 mi'));
+  if (s.nws_alerts.length) s.nws_alerts.forEach(a => chips.push(chip('NWS: ' + a, 'warn')));
+  else chips.push(chip('No NWS marine alerts'));
+  return `<section class="s-calls"><div class="sh"><h2>Activity calls</h2><span class="m">${s.closed ? 'calls start again at opening' : 'as staff were last told'}</span></div>
+<div class="calls">${tiles}</div>${why.length ? `<ul class="why">${why.join('')}</ul>` : ''}<div class="chips">${chips.join('')}</div></section>`;
 }
 
-function nowPart(s, site) {
+function nowPart(s, d) {
   if (!s || !s.observation) return '';
-  const o = s.observation;
+  const o = s.observation, f = d.forecast;
+  let i = 0;
+  if (f && f.times) f.times.forEach((t, k) => { if (new Date(t).getTime() <= Date.now()) i = k; });
+  const at = k => f && f[k] ? f[k][i] : null;
+  const temp = at('temp_f'), wave = at('wave'), rain = at('rain_pct');
+  const ch = chill(temp, o.wind_kn);
+  const water = d.water && d.water.temp_f;
+  const today = f && (f.days || []).find(x => x.date === dayKey(new Date()));
+  const sunset = today && localClock(today.sunset);
+  const tiles = [
+    tile('Air', R(temp), '°F', ch != null && Math.round(ch) !== Math.round(temp) ? `feels ${R(ch)}°` : 'forecast', ch != null && ch <= 32 ? 'cold' : ''),
+    tile('Water', R(water), '°F', d.water ? esc(d.water.source || '') : 'no reading', water != null && water <= 45 ? 'cold' : ''),
+    tile('Harbor waves', wave == null ? '–' : wave.toFixed(1), ' ft', 'estimated'),
+    tile('Rain chance', R(rain), '%', sunset ? `sunset ${esc(sunset)}` : 'this hour', '', sky(at('code'), at('snow_in')))
+  ].join('');
+  return `<section class="s-now"><div class="sh"><h2>Wind at the dock ${s.closed ? '(last reading)' : 'now'}</h2><span class="m">${esc(o.station || '')}</span></div>
+<div class="nowgrid"><div class="dialrow">${dialSvg(o, d.site.offshore_arcs)}<div class="facts">
+<div class="fk">Gusts</div><div class="fv n">${R(o.gust_kn)}<small> kn</small></div>
+<div class="fd">From <b>${esc(o.dir_compass || '–')}</b>${o.dir_deg != null ? ` · ${R(o.dir_deg)}°` : ''}</div>
+${o.offshore ? chip('Offshore for kayaks', 'off') : chip('Not offshore', 'idle')}</div></div>
+<div class="tiles">${tiles}</div></div></section>`;
+}
+
+function stPart(s) {
+  if (!s || !s.stations) return '';
   const ok = s.stations.filter(x => x.ok);
   const tot = ok.reduce((a, x) => a + (x.weight || 0), 0) || 1;
-  const rows = s.stations.map(x => `<div class="st"><span style="font-size:14px;font-weight:500">${esc(x.label)}</span>
-<span class="n" style="font-size:14px;font-weight:600">${x.ok ? `${R(x.wind_kn)} / ${R(x.gust_kn)} kn${x.dir_compass && x.dir_compass !== '—' ? ' ' + esc(x.dir_compass) : ''}` : 'offline'}</span>
-<div class="bar"><i style="width:${x.ok ? Math.round(x.weight / tot * 100) : 0}%;${/WFC/.test(x.label) ? 'background:#b0136f' : ''}"></i></div>
-<span class="n m" style="font-size:12px;text-align:right">${x.ok ? R(x.age_min) + ' min old' : 'no data'}</span></div>`).join('');
-  const trend = s.outlook.filter(l => /^(Wind|Pressure):/.test(l));
-  return `<section class="s-now"><h2>Wind at the dock ${s.closed ? '(last reading)' : 'now'}</h2>
-<div class="nowgrid"><div class="now">${compassSvg(o.dir_deg, site.offshore_arcs)}<div>
-<div><span class="big n">${R(o.wind_kn)}</span><span style="font-size:16px;font-weight:600"> kn</span></div>
-<div class="n" style="font-size:17px;font-weight:600">gusts ${R(o.gust_kn)} kn</div>
-<div>from ${esc(o.dir_compass || '–')}${o.dir_deg != null ? ` (${R(o.dir_deg)}°)` : ''}</div>
-<div class="m" style="font-size:12px">${o.offshore ? '<b style="color:#b0136f">Offshore</b>' : 'Not offshore'}. Shaded = offshore for kayaks</div></div></div>
-<div class="box">${trend.map(l => `<div style="font-size:13px;font-weight:600">${esc(l)}</div>`).join('')}
-<div class="m">${esc(o.station || '')}. Bar = share of the blend.</div>${rows}</div></div></section>`;
+  const rows = s.stations.map(x => `<div class="st${/WFC/.test(x.label) ? ' wfc' : ''}${x.ok ? '' : ' down'}"><span class="nm">${esc(x.label)}</span>
+<span class="vl n">${x.ok ? `${R(x.wind_kn)} / ${R(x.gust_kn)} kn${x.dir_compass && x.dir_compass !== '—' ? ' ' + esc(x.dir_compass) : ''}` : 'offline'}</span>
+<div class="bar"><i style="width:${x.ok ? Math.round(x.weight / tot * 100) : 0}%"></i></div>
+<span class="ag n m">${x.ok ? R(x.age_min) + ' min old' : 'no data'}</span></div>`).join('');
+  const trend = s.outlook.filter(l => /^(Wind|Pressure):/.test(l)).map(l => { const k = l.indexOf(':'); return `<div><b>${esc(l.slice(0, k))}</b> ${esc(l.slice(k + 1).trim())}</div>`; }).join('');
+  const fol = s.closed ? [] : s.outlook.filter(l => !/^(Wind|Pressure|Based)/.test(l));
+  return `<section class="s-st"><div class="sh"><h2>Stations</h2><span class="m">wind / gusts · bar = weight in the blend</span></div>
+${trend ? `<div class="trends">${trend}</div>` : ''}<div class="stlist">${rows}</div>
+${fol.length ? `<h3>Monitor outlook</h3><ul class="plain m">${fol.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}</section>`;
 }
 
 // ---- Next 12 hours: gust line over a sustained-wind area, HALT line drawn across ----
@@ -232,13 +386,10 @@ function hoursPart(f, s, site) {
     : `${pk} The forecast stays under both HALT lines.`;
   const has = k => f[k] && rows.some(([, i]) => f[k][i] != null);
   const tr = rows.map(([d, i], k) => `<tr><td class="n">${k === 0 ? 'Now' : esc(hclock(d))}</td><td class="n${G(i) >= gh ? ' over' : ''}">${R(f.gust[i])} kn</td><td class="n${Wd(i) >= wh ? ' over' : ''}">${R(f.wind[i])} kn</td><td>${esc(cmp(f.dir[i]))}</td>${has('rain_pct') ? `<td class="n">${R(f.rain_pct[i])}%</td>` : ''}${has('temp_f') ? `<td class="n">${R(f.temp_f[i])}°</td>` : ''}</tr>`).join('');
-  const fol = s && !s.closed ? s.outlook.filter(l => !/^(Wind|Pressure|Based)/.test(l)) : [];
-  return `<section class="s-hours"><h2>Next 12 hours</h2><p class="lead">${esc(lead)}</p>
-<div class="key"><span><i class="kl"></i>Gusts</span><span><i class="ka"></i>Sustained wind</span><span><i class="kh"></i>HALT line</span><span>Arrows: wind direction (letters = from)</span></div>
+  return `<section class="s-hours"><div class="sh"><h2>Next 12 hours</h2><span class="m">middle of ${f.models.length} forecast models, knots</span></div><p class="lead">${esc(lead)}</p>
+<div class="key"><span><i class="kl"></i>Gusts</span><span><i class="ka"></i>Sustained wind</span><span><i class="kh"></i>HALT line</span><span>Arrows: where the wind is from</span></div>
 <div class="fig" id="fig"><svg id="wx" tabindex="0" role="img" aria-label="Chart of forecast gusts and sustained wind for the next 12 hours. ${esc(lead)} The same numbers are in the hourly table below."></svg><div class="tip" id="tip" hidden></div></div>
-<p class="m" style="margin:2px 0 0">Middle of ${f.models.length} forecast models, in knots. Touch or hover the chart for each hour.</p>
-<details id="tbl"${TABLE_OPEN ? ' open' : ''}><summary>Hourly numbers</summary><div class="scroll"><table><thead><tr><th>Time</th><th>Gusts</th><th>Sustained</th><th>From</th>${has('rain_pct') ? '<th>Rain</th>' : ''}${has('temp_f') ? '<th>Temp</th>' : ''}</tr></thead><tbody>${tr}</tbody></table></div></details>
-${fol.length ? `<p class="m" style="margin:10px 0 0;font-weight:600">From the monitor's own short-range outlook</p><ul class="plain m" style="margin-top:2px">${fol.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}</section>`;
+<details id="tbl"${TABLE_OPEN ? ' open' : ''}><summary>Hourly numbers</summary><div class="scroll"><table class="hrs"><thead><tr><th>Time</th><th>Gusts</th><th>Sustained</th><th>From</th>${has('rain_pct') ? '<th>Rain</th>' : ''}${has('temp_f') ? '<th>Temp</th>' : ''}</tr></thead><tbody>${tr}</tbody></table></div></details></section>`;
 }
 
 function drawChart() {
@@ -350,6 +501,21 @@ function bindChart() {
   drawChart();
 }
 
+// One day's gusts over sustained wind in open hours, on the same scale for all three days.
+function spark(day, f, gh, ymax) {
+  const n = day.length;
+  if (n < 3) return '';
+  const W = 240, H = 54, x = k => 5 + (W - 10) * k / (n - 1), y = v => 5 + (H - 6) * (1 - v / ymax);
+  const g = day.map(([, i]) => f.gust[i] || 0), w = day.map(([, i]) => f.wind[i] || 0);
+  const pts = a => a.map((v, k) => `${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(' L');
+  const pk = g.indexOf(Math.max(...g)), hot = g[pk] >= gh;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+<line x1="0" x2="${W}" y1="${H - 1}" y2="${H - 1}" stroke="#d9e6ec"/>
+<path d="M${x(0)},${y(0)} L${pts(w)} L${x(n - 1)},${y(0)} Z" fill="#5aa7d6" fill-opacity=".28"/>
+<line x1="0" x2="${W}" y1="${y(gh).toFixed(1)}" y2="${y(gh).toFixed(1)}" stroke="#c62828" stroke-width="1" stroke-dasharray="4 3"/>
+<path d="M${pts(g)}" fill="none" stroke="#1565a0" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="${x(pk).toFixed(1)}" cy="${y(g[pk]).toFixed(1)}" r="3" fill="${hot ? '#c62828' : '#1565a0'}" stroke="#fff" stroke-width="1.5"/></svg>`;
+}
 
 function daysPart(f, s, site) {
   if (!f || !f.times) return '';
@@ -360,34 +526,37 @@ function daysPart(f, s, site) {
   const P = lim('paddle'), S = lim('sail');
   const pg = P.gust_halt || 18, pw = P.wind_halt || 14, sg = S.gust_halt || 25, sw = S.wind_halt || 22;
   const open = (site.hours && site.hours.open) || 7, close = (site.hours && site.hours.close) || 20;
-  const cards = Object.entries(groups).slice(0, 3).map(([k, rows]) => {
-    const day = rows.filter(([d]) => { const h = hourOf(d); return h >= open && h < close; });
-    if (!day.length) return '';
+  const sets = Object.entries(groups).slice(0, 3).map(([k, rows]) => [k, rows.filter(([d]) => { const h = hourOf(d); return h >= open && h < close; })]).filter(([, day]) => day.length);
+  const ymax = Math.max(pg + 4, ...sets.map(([, day]) => Math.max(...day.map(([, i]) => f.gust[i] || 0)) + 3));
+  const cards = sets.map(([k, day]) => {
     const v = key => day.map(([, i]) => f[key] && f[key][i]).filter(x => x != null);
-    const ws = v('wind'), gs = v('gust'), wv = v('wave'), rp = v('rain_pct');
-    const gmax = Math.max(...gs), wmax = Math.max(...ws);
+    const ws = v('wind'), gs = v('gust'), wv = v('wave'), rp = v('rain_pct'), codes = v('code'), snow = v('snow_in').reduce((a, x) => a + x, 0);
+    const gmax = Math.max(...gs), wmin = Math.min(...ws), wmax = Math.max(...ws);
     const gi = day.find(([, i]) => f.gust[i] === gmax);
-    const dirs = day.map(([, i]) => f.dir[i]).filter(x => x != null);
+    const dirs = v('dir');
     const dir = dirs.length ? cmp(Math.atan2(dirs.reduce((a, d) => a + Math.sin(d * Math.PI / 180), 0), dirs.reduce((a, d) => a + Math.cos(d * Math.PI / 180), 0)) * 180 / Math.PI + 360) : '';
     const dd = (f.days || []).find(x => x.date === k);
-    const temp = dd ? `${R(dd.tmax)}° / ${R(dd.tmin)}°` : '';
-    const span = (test) => { const h = day.filter(([, i]) => test(f.wind[i] || 0, f.gust[i] || 0)); return h.length ? `${hr(h[0][0])}–${hr(new Date(h[h.length - 1][0].getTime() + 3600e3))}` : null; };
+    const span = test => { const h = day.filter(([, i]) => test(f.wind[i] || 0, f.gust[i] || 0)); return h.length ? `${hr(h[0][0])}–${hr(new Date(h[h.length - 1][0].getTime() + 3600e3))}` : null; };
     const pk = span((w, g) => w >= pw || g >= pg), sl = span((w, g) => w >= sw || g >= sg);
-    const notes = [];
-    if (sl) notes.push(`Forecast reaches the sailing HALT line ${sl}.`);
-    if (pk) notes.push(`Forecast reaches the kayak HALT line ${pk}.`);
-    if (!pk && !sl) notes.push('Forecast stays under both HALT lines.');
-    if (rp.length && Math.max(...rp) >= 40) notes.push(`Rain chance up to ${R(Math.max(...rp))}%.`);
-    if (day.length < close - open) notes.push(`Forecast covers until ${hr(new Date(day[day.length - 1][0].getTime() + 3600e3))}.`);
-    return `<div class="day"><div class="hd"><b style="font-size:16px">${esc(dayName(day[0][0]))}</b><span class="n">${esc(temp)}</span></div>
-<div class="trio"><div><div>Wind</div><div class="n">${esc(dir)} ${R(Math.min(...ws))}–${R(wmax)} kn</div></div>
-<div><div>Peak gust</div><div class="n ${gmax >= pg ? 'hot' : ''}">${R(gmax)} kn${gi ? ' · ' + hr(gi[0]) : ''}</div></div>
-<div><div>Harbor waves</div><div class="n">${wv.length ? Math.max(...wv).toFixed(1) + ' ft' : '–'}</div></div></div>
-<div style="font-size:13px;color:#33454f">${notes.map(esc).join(' ')}</div></div>`;
+    const pills = [];
+    if (sl) pills.push(chip(`Reaches sailing HALT line ${sl}`, 'warn'));
+    if (pk) pills.push(chip(`Reaches kayak HALT line ${pk}`, 'warn'));
+    if (!pk && !sl) pills.push(chip('Stays under both HALT lines'));
+    if (rp.length && Math.max(...rp) >= 40) pills.push(chip(`Rain chance up to ${R(Math.max(...rp))}%`, 'idle'));
+    if (day.length < close - open) pills.push(chip(`Forecast covers until ${hr(new Date(day[day.length - 1][0].getTime() + 3600e3))}`, 'idle'));
+    const range = R(wmin) === R(wmax) ? `${R(wmax)}` : `${R(wmin)}–${R(wmax)}`;
+    const sp = spark(day, f, pg, ymax);
+    return `<div class="day"><div class="hd"><span class="dn">${esc(dayName(day[0][0]))}</span><span class="sky" aria-hidden="true">${sky(codes.length ? Math.max(...codes) : null, snow)}</span>${dd ? `<span class="tp n"><b>${R(dd.tmax)}°</b> <span class="m">/ ${R(dd.tmin)}°</span></span>` : ''}</div>
+${sp ? `${sp}<div class="sparkx"><span>${hr(day[0][0])}</span><span>${hr(new Date(day[day.length - 1][0].getTime() + 3600e3))}</span></div>` : ''}
+<div class="trio"><div><div class="k">Wind</div><div class="v n">${range}<small> kn</small></div><div class="s">from ${esc(dir)}</div></div>
+<div><div class="k">Peak gust</div><div class="v n ${gmax >= pg ? 'hot' : ''}">${R(gmax)}<small> kn</small></div><div class="s">${gi ? 'around ' + hr(gi[0]) : ''}</div></div>
+<div><div class="k">Harbor waves</div><div class="v n">${wv.length ? Math.max(...wv).toFixed(1) : '–'}<small> ft</small></div><div class="s">max</div></div></div>
+<div class="pills">${pills.join('')}</div></div>`;
   }).join('');
+  if (!cards) return '';
   const failed = f.models_failed && f.models_failed.length ? ` ${f.models_failed.map(esc).join(', ')} did not answer.` : '';
-  return `<section class="s-days"><h2>3-day outlook</h2><div class="days">${cards}</div>
-<p class="m" style="margin:10px 0 0">Open hours, ${open} AM to ${close - 12} PM. Wind is the middle of ${f.models.length} models (${f.models.map(esc).join(', ')}).${failed} Models often run light on sustained wind at the dock. Waves are estimated from wind and fetch.</p></section>`;
+  return `<section class="s-days"><div class="sh"><h2>3-day outlook</h2><span class="m">open hours, ${hm(open + ':00')} to ${hm(close + ':00')}</span></div><div class="days">${cards}</div>
+<p class="m foot">Small charts show gusts over sustained wind; the dashed line is the kayak HALT line (gusts ${R(pg)} kn). Middle of ${f.models.length} models (${f.models.map(esc).join(', ')}).${failed} Models often run light on sustained wind at the dock. Waves are estimated from wind and fetch.</p></section>`;
 }
 
 function briefPart(b, site) {
@@ -399,21 +568,37 @@ function briefPart(b, site) {
   let box;
   if (ev) {
     const st = new Date(ev.start);
-    box = `<div class="brief storm"><b style="font-size:16px">${esc(ev.level_name || 'Storm')} forecast from ${esc(dayName(st))} ${esc(clock(st))}</b>
-<span>${esc(live.headline || '')}</span>${live.bullets && live.bullets.length ? `<ul class="plain" style="font-size:14px">${live.bullets.slice(0, 4).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+    box = `<div class="brief storm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 22.5 21h-21z" fill="#c62828"/><path d="M12 9.5v5.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.7" r="1.25" fill="#fff"/></svg>
+<div><b>${esc(ev.level_name || 'Storm')} forecast from ${esc(dayName(st))} ${esc(clock(st))}</b>
+<span>${esc(live.headline || '')}</span>${live.bullets && live.bullets.length ? `<ul class="plain" style="font-size:14px;margin-top:6px">${live.bullets.slice(0, 4).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></div>`;
   } else {
-    box = `<div class="brief quiet"><b style="font-size:16px">No storm in the next 3 days</b><span style="font-size:14px">${esc(live ? live.headline + '.' : 'Forecast models could not be read this time.')}</span></div>`;
+    box = `<div class="brief quiet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1b7f3b"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div><b>No storm in the next 3 days</b><span>${esc(live ? live.headline + '.' : 'Forecast models could not be read this time.')}</span></div></div>`;
   }
-  const onfile = of ? `<p style="margin:8px 0 0;font-size:14px"><b>Briefing on file</b> for the storm starting ${esc(dayName(new Date(of.start)))} ${esc(clock(new Date(of.start)))}, forecast gusts ${R(of.gust)} kn${of.daybefore ? '. Day-before briefing sent.' : '.'}</p>`
-    : `<p class="m" style="margin:8px 0 0">No briefing in force. The briefing check runs at ${esc(ch)}; a storm is ${R(cfg.gust_kn)} kn gusts in ${R(cfg.agree)} or more models for ${R(cfg.min_hours)} hours.</p>`;
-  return `<section class="s-brief"><h2>Storm briefing</h2>${box}${onfile}</section>`;
+  const onfile = of ? `<p style="margin:10px 0 0;font-size:14px"><b>Briefing on file</b> for the storm starting ${esc(dayName(new Date(of.start)))} ${esc(clock(new Date(of.start)))}, forecast gusts ${R(of.gust)} kn${of.daybefore ? '. Day-before briefing sent.' : '.'}</p>`
+    : `<p class="m" style="margin:10px 0 0">No briefing in force. The check runs at ${esc(ch)}. A storm is ${R(cfg.gust_kn)} kn gusts in ${R(cfg.agree)} or more models for ${R(cfg.min_hours)} hours.</p>`;
+  return `<section class="s-brief"><div class="sh"><h2>Storm briefing</h2></div>${box}${onfile}</section>`;
 }
 
 function linesPart(s) {
   if (!s) return '';
-  return `<section class="s-lines"><h2>HALT lines</h2>${s.activities.map(a => { const L = a.limits;
-    return `<p style="margin:8px 0 0;font-size:14px"><b>${esc(a.label)}:</b> ${R(L.wind_halt)} kn sustained, gusts ${R(L.gust_halt)}${L.offshore_halt ? `, or ${R(L.offshore_halt)} offshore` : ''}. Clears below ${R(L.wind_resume)}, gusts ${R(L.gust_resume)}.</p>`; }).join('')}
-<p class="m" style="margin:8px 0 0">CLEAR needs 3 checks in a row under the line. Lightning within 3 mi or a Gale Warning is a HALT.</p></section>`;
+  const kn = v => v == null ? '–' : R(v);
+  const rows = s.activities.map(a => { const L = a.limits || {};
+    return `<tr><td>${esc(a.label)}</td><td class="n">${kn(L.wind_halt)}</td><td class="n">${kn(L.gust_halt)}</td><td class="n">${kn(L.offshore_halt)}</td><td class="n">${R(L.wind_resume)} / ${R(L.gust_resume)}</td></tr>`; }).join('');
+  return `<section class="s-lines"><div class="sh"><h2>HALT lines</h2><span class="m">knots</span></div>
+<table class="lim"><thead><tr><th></th><th>Sustained</th><th>Gusts</th><th>Offshore</th><th>Clears below</th></tr></thead><tbody>${rows}</tbody></table>
+<p class="m foot">CLEAR needs 3 checks in a row under the line. Lightning within 3 mi or a Gale Warning is a HALT.</p></section>`;
+}
+
+function progsPart(progs) {
+  if (!progs || !progs.length) return '';
+  const items = progs.map(p => {
+    if (!p.sessions || !p.start) return `<div class="prog soon"><div><b>${esc(p.name)}</b><div class="m">${esc(p.blurb || 'Coming soon')}</div></div></div>`;
+    const nxt = p.sessions[0];
+    const when = nxt ? `${dayName(new Date(nxt.start))} · ${hm(p.start)}–${hm(p.end)}` : 'No session this week';
+    return `<a class="prog" href="programs/${encodeURIComponent(p.id)}/"><div><b>${esc(p.name)}</b><div class="m">${esc(when)}</div></div><span class="chev" aria-hidden="true">›</span></a>`;
+  }).join('');
+  return `<section class="s-progs"><div class="sh"><h2>Programs</h2><a href="programs/">All programs</a></div>${items}</section>`;
 }
 
 function render(d) {
@@ -424,7 +609,11 @@ function render(d) {
   document.getElementById('upd').textContent = !gen ? 'No reading yet'
     : s.closed ? `Closed. Last reading ${dayName(gen)}, ${clock(gen)}`
     : `Updated ${clock(gen)} · ${dayName(gen)}${age > 25 ? ` · ${Math.round(age)} min ago` : ''}`;
-  app.innerHTML = callsPart(s) + nowPart(s, d.site) + hoursPart(d.forecast, s, d.site) + daysPart(d.forecast, s, d.site) + briefPart(d.briefing, d.site) + linesPart(s);
+  const now = nowPart(s, d), hours = hoursPart(d.forecast, s, d.site);
+  const bottom = briefPart(d.briefing, d.site) + linesPart(s) + progsPart(d.programs);
+  app.className = (hours ? '' : 'nofc ') + (now ? '' : 'nostat');
+  app.innerHTML = callsPart(s) + now + hours + stPart(s) + daysPart(d.forecast, s, d.site) + (bottom ? `<div class="bottom">${bottom}</div>` : '');
+  LOADED = true;
   bindChart();
 }
 
@@ -434,7 +623,7 @@ async function load() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     render(await r.json());
   } catch (e) {
-    if (!app.innerHTML) app.innerHTML = `<p class="err">Could not load the latest data. Pull down to refresh in a minute.</p>`;
+    if (!LOADED) app.innerHTML = `<p class="err">Could not load the latest data. Pull down to refresh in a minute.</p>`;
     console.log('load failed', e);
   }
 }
