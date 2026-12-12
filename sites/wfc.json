@@ -47,6 +47,12 @@
     "caution": []
   },
 
+  "forecast_rule": {
+    "note": "Jonathan, Dec 12 2026: actual conditions win, and close one hour before halting conditions arrive. With enabled true: (1) when a station is reporting, measured wind decides and the model's wind for right now no longer closes anything by itself; (2) if the primary model's hourly forecast, shifted to match the stations the same way the outlook does (outlook.bias_max_kn), reaches an activity's HALT line within close_ahead_min minutes, that activity closes; (3) reopening still needs clear_confirm_runs checks in a row under the resume line, with the forecast for the same window under it too; (4) lightning and the nws_routing stop list still close at once. Nothing after closing time is judged. If the hourly forecast cannot be read, that run falls back to judging the model's wind for right now, as before. Set enabled to false to go back to the old behaviour.",
+    "enabled": true,
+    "close_ahead_min": 60
+  },
+
   "activities": [
     {
       "id": "paddle",

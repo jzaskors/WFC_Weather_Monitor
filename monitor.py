@@ -72,6 +72,7 @@ import requests
 from wxcore import (Conditions, Observation, LEVEL_WORD, ORDER, advance, assess,
                     in_operating_hours, load_site)
 from wxcore.engine import Lightning, lightning_active, wind_findings
+from wxcore.ahead import ahead_from_hourly, parse_hourly
 
 ROOT = Path(__file__).resolve().parent
 SITE = load_site(os.environ.get("SITE_FILE") or ROOT / "sites" / "wfc.json")
@@ -1019,7 +1020,8 @@ def ping_healthcheck(fail: bool, summary: str):
 # Nothing here feeds a call, and any failure just leaves the lines out.
 HOURLY_FIELDS = "wind_speed_10m,wind_gusts_10m,wind_direction_10m"
 OUTLOOK_MIN_BUDGET_S = 45       # skip the outlook rather than squeeze the real checks
-WIND_CODES = ("wind", "gust", "offshore_wind")
+WIND_CODES = ("wind", "gust", "offshore_wind",
+              "forecast_wind", "forecast_gust", "forecast_offshore_wind")
 SAFE_ERRORS = ("SourceError", "TempestUnavailable", "WUUnavailable")   # messages written by us, no URLs
 
 
@@ -1037,9 +1039,73 @@ def _station_history(src) -> list:
     raise SourceError(f"{src.type} stations keep no history the outlook can read")
 
 
-def outlook_lines(st: dict, fc: dict, obs, snap: dict, now) -> list:
+def fetch_hourly(fc: dict, now, hours: int = 6) -> Optional[list]:
+    """The primary model's next `hours` whole hours as
+    [{"when", "wind", "gust", "dir"}, ...], or None when it could not be
+    read. Never raises."""
+    model = next((m for m in SITE.forecast_models if m.label == fc.get("source")), None)
+    if model is None or not fc.get("primary"):
+        return None
+    try:
+        params = {"latitude": SITE.lat, "longitude": SITE.lon, "hourly": HOURLY_FIELDS,
+                  "wind_speed_unit": "kn", "timezone": SITE.timezone, "forecast_days": 2,
+                  "models": model.open_meteo_id}
+        return parse_hourly(http_json(OPEN_METEO, params=params), now, hours)
+    except Exception as e:
+        why = str(e) if isinstance(e, SourceError) else type(e).__name__
+        log(f"hourly forecast not read ({why})")
+        return None
+
+
+def closing_time(now) -> Optional[datetime]:
+    """Today's closing time while open, else None."""
+    if not in_operating_hours(SITE, now.hour):
+        return None
+    return now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=SITE.close_hour)
+
+
+def forecast_ahead(fc: dict, obs, now) -> tuple:
+    """The forecast rule's input: (AheadPoints or None, hourly list or None).
+
+    None for the points means the rule is off or the hourly forecast could
+    not be read, and the calls are then made exactly as they were before the
+    rule existed. Never raises."""
+    if not SITE.forecast_rule.enabled:
+        return None, None
+    try:
+        hourly = fetch_hourly(fc, now)
+        if hourly is None:
+            log("FORECAST RULE: no hourly forecast this run; the model's wind for right now is judged instead")
+            return None, None
+        try:
+            cap = float((RAW_SITE.get("outlook") or {}).get("bias_max_kn", 8))
+        except (TypeError, ValueError):
+            cap = 8.0
+        p = fc["primary"]
+        pts, bw, bg = ahead_from_hourly(
+            hourly, now, SITE.forecast_rule.close_ahead_min,
+            obs_wind=None if obs is None else obs.wind_kn, obs_gust=None if obs is None else obs.gust_kn,
+            model_wind=p.get("wind"), model_gust=p.get("gust"), cap=cap, close_at=closing_time(now))
+        if pts is None:
+            log("FORECAST RULE: the hourly forecast does not cover the next hour; "
+                "the model's wind for right now is judged instead")
+            return None, hourly
+        if pts:
+            peak_w = max((q.wind_kn for q in pts if q.wind_kn is not None), default=None)
+            peak_g = max((q.gust_kn for q in pts if q.gust_kn is not None), default=None)
+            log(f"FORECAST RULE: next {SITE.forecast_rule.close_ahead_min:g} min to {pts[-1].label}: "
+                f"wind up to {kn(peak_w)} kn, gusts up to {kn(peak_g)} kn "
+                f"({fc['source']} hourly, shifted {bw:+.0f} kn sustained and {bg:+.0f} kn gusts to match the stations)")
+        return pts, hourly
+    except Exception as e:
+        log(f"FORECAST RULE failed (ignored; the model's wind for right now is judged instead): {type(e).__name__}")
+        return None, None
+
+
+def outlook_lines(st: dict, fc: dict, obs, snap: dict, now, hourly: Optional[list] = None) -> list:
     """The trend outlook as plain lines. Never raises; [] when switched off
-    or when nothing could be worked out."""
+    or when nothing could be worked out. hourly: the primary model's hours if
+    gather() already read them, so they are not fetched twice."""
     if outlook is None:
         return []
     try:
@@ -1080,13 +1146,15 @@ def outlook_lines(st: dict, fc: dict, obs, snap: dict, now) -> list:
         model = next((m for m in SITE.forecast_models if m.label == fc.get("source")), None)
         if model is not None and fc.get("primary"):
             try:
-                params = {"latitude": SITE.lat, "longitude": SITE.lon, "hourly": HOURLY_FIELDS,
-                          "wind_speed_unit": "kn", "timezone": SITE.timezone, "forecast_days": 2,
-                          "models": model.open_meteo_id}
-                close_at = None
-                if in_operating_hours(SITE, now.hour):       # during the day, stop at closing time
-                    close_at = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=SITE.close_hour)
-                hours = outlook.parse_hourly(http_json(OPEN_METEO, params=params), now, int(cfg["hours"]), close_at)
+                close_at = closing_time(now)                 # during the day, stop at closing time
+                if hourly is not None:
+                    hours = [h for h in hourly if h["when"] <= now + timedelta(hours=int(cfg["hours"]))
+                             and (close_at is None or h["when"] <= close_at)]
+                else:
+                    params = {"latitude": SITE.lat, "longitude": SITE.lon, "hourly": HOURLY_FIELDS,
+                              "wind_speed_unit": "kn", "timezone": SITE.timezone, "forecast_days": 2,
+                              "models": model.open_meteo_id}
+                    hours = outlook.parse_hourly(http_json(OPEN_METEO, params=params), now, int(cfg["hours"]), close_at)
                 acts = []
                 for a in snap["activities"]:
                     stored = (st.get("activities") or {}).get(a["id"], {}).get("level")
@@ -1133,8 +1201,10 @@ def gather(st: dict, now) -> tuple:
         obs.dir_deg = cond.dir_deg
         log(f"wind direction taken from the {fc['source']} forecast: no station supplied one")
     lightning, lightning_line, lightning_gap = lightning_status(st, now.timestamp())
+    # Forecast rule (off unless the site file switches it on): the hour ahead.
+    ahead, hourly = forecast_ahead(fc, obs, now)
     snap = assess(SITE, cond, obs, nws["names"], now, forecast_source=fc["source"],
-                  agreement=fc["agreement"], lightning=lightning)
+                  agreement=fc["agreement"], lightning=lightning, ahead=ahead)
     # A main station whose other route (backup_for) answered is not missing.
     covered = {src.params.get("backup_for") for src, _ in readings}
     gaps = data_gap_notes(fc, obs, [s_ for s_ in skipped if s_[3] not in covered], nws)
@@ -1150,7 +1220,7 @@ def gather(st: dict, now) -> tuple:
            "nws_names": nws["names"], "gaps": gaps, "lightning_line": lightning_line,
            "station_lines": reading_lines(readings, skipped),
            "fleet_rows": [staff_row(f["label"], f["level"], f["reason"]) for f in snap["fleet"]]}
-    ctx["outlook_lines"] = outlook_lines(st, fc, obs, snap, now)
+    ctx["outlook_lines"] = outlook_lines(st, fc, obs, snap, now, hourly=hourly)
     # Extra detail for the status card (status.json / the STATUS_JSON log line).
     snap["stations"] = station_rows(readings, skipped)
     snap["outlook"] = list(ctx["outlook_lines"])

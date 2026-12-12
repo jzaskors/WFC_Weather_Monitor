@@ -35,6 +35,13 @@ Set in `sites/wfc.json`. All in knots.
 
 "Offshore" means wind from 150° to 240° (SSE through WSW), which pushes paddle craft away from the launch.
 
+**Measured wind decides, and the forecast closes one hour ahead** (`forecast_rule` in the site file):
+
+1. While a station is reporting, the wind the stations measure is what a HALT is judged on. The forecast model's figure for right now no longer closes anything by itself.
+2. If the HRRR hourly forecast shows the wind reaching an activity's HALT line within the next 60 minutes, that activity closes ahead of it. The forecast is first shifted to match what the stations read now (by at most 8 kn), so a model running high or low at the dock is corrected.
+3. Reopening is unchanged: three checks in a row under the resume line, and the forecast for the hour ahead has to be under it too.
+4. Nothing after closing time is judged. If the hourly forecast cannot be read, that check falls back to the model's figure for right now.
+
 A HALT also happens for:
 
 - **Lightning within 3 miles**, detected by the dock Tempest. Held for 30 minutes after the last close strike.

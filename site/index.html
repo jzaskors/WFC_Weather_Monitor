@@ -658,7 +658,7 @@ function linesPart(s) {
     return `<tr><td>${esc(a.label)}</td><td class="n">${kn(L.wind_halt)}</td><td class="n">${kn(L.gust_halt)}</td><td class="n">${kn(L.offshore_halt)}</td><td class="n">${R(L.wind_resume)} / ${R(L.gust_resume)}</td></tr>`; }).join('');
   return `<section class="s-lines"><div class="sh"><h2>Wind limits</h2><span class="m">knots</span></div>
 <table class="lim"><thead><tr><th></th><th>Sustained</th><th>Gusts</th><th>Offshore</th><th>Reopens below</th></tr></thead><tbody>${rows}</tbody></table>
-<p class="m foot">An activity closes at its limit and reopens after three checks in a row below it. Lightning within 3 miles, or a Special Marine, Severe Thunderstorm or Tornado Warning, also closes it.</p></section>`;
+<p class="m foot">An activity closes when measured wind reaches its limit, or when the forecast shows it reaching the limit within the hour. It reopens after three checks in a row below it. Lightning within 3 miles, or a Special Marine, Severe Thunderstorm or Tornado Warning, also closes it.</p></section>`;
 }
 
 function progsPart(progs) {
