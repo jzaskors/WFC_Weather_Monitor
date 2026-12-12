@@ -42,8 +42,8 @@
   "nws_marine_zones": ["ANZ335"],
 
   "nws_routing": {
-    "stop": ["Tornado", "Special Marine", "Marine Warning", "Hurricane",
-             "Tropical Storm", "Gale Warning", "Storm Warning", "Severe Thunderstorm Warning"],
+    "note": "Only these NWS alerts close activities on their own (Jonathan, Dec 12 2026): they warn of squalls, lightning or waterspouts arriving within the hour. Gale, storm, tropical and hurricane alerts and every watch are shown as a warning on the website and do not close anything; measured wind decides. Matching is by these words appearing in the alert's name.",
+    "stop": ["Special Marine Warning", "Severe Thunderstorm Warning", "Tornado Warning"],
     "caution": []
   },
 
