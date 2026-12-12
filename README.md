@@ -41,7 +41,7 @@ A HALT also happens for:
 - **Rain** of 0.30 inches an hour or more.
 - **Visibility** under half a mile.
 - **Thunderstorms** in the forecast.
-- **An NWS warning** on the stop list while it is in force: Gale, Storm, Special Marine, Severe Thunderstorm, Tropical Storm, Hurricane or Tornado.
+- **An NWS warning** on the stop list while it is in force: Gale Warning, Storm Warning, Special Marine, Severe Thunderstorm, Tropical Storm, Hurricane or Tornado. A Gale Watch (gales possible later) does not halt; only the Gale Warning does.
 
 In the site file, each `*_stop` number is the HALT line and each `*_caution` number is the hidden resume line. The gap between them stops the system flip-flopping when the wind sits right on the line.
 
