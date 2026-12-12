@@ -64,6 +64,22 @@ class Lightning:
     sensor_offline: bool = False   # True = held from memory; the sensor didn't answer this run
 
 
+@dataclass
+class AheadPoint:
+    """The forecast wind at one moment inside the close-ahead window, already
+    shifted to match the stations. label is the clock time as staff read it
+    ("3 PM")."""
+    label: str
+    wind_kn: Optional[float] = None
+    gust_kn: Optional[float] = None
+    dir_deg: Optional[float] = None
+
+    def to_dict(self) -> dict:
+        r = lambda v: None if v is None else round(v, 1)
+        return {"label": self.label, "wind_kn": r(self.wind_kn), "gust_kn": r(self.gust_kn),
+                "dir_deg": None if self.dir_deg is None else round(self.dir_deg)}
+
+
 def lightning_active(lightning: Optional["Lightning"], site: Site) -> bool:
     s = site.shared
     return (lightning is not None and s.lightning_stop_mi is not None
@@ -178,11 +194,50 @@ def wind_findings(limits: Limits, wind, gust, direction, site: Site) -> Call:
     return c
 
 
+_AHEAD_TEXT = {"offshore_wind": "offshore wind {v} kn", "wind": "sustained wind {v} kn",
+               "gust": "gusts {v} kn"}
+
+
+def ahead_findings(limits: Limits, ahead, site: Site) -> Call:
+    """The forecast for the close-ahead window against one set of limits.
+
+    ahead: AheadPoints, soonest first. For each kind of wind (offshore,
+    sustained, gusts) the result holds at most one finding: the first moment
+    it reaches the HALT line, or failing that the first moment it is inside
+    the resume zone. Codes are forecast_wind / forecast_gust /
+    forecast_offshore_wind, so they are never mistaken for a reading."""
+    c = Call()
+    best = {}
+    for pt in ahead or ():
+        for f in wind_findings(limits, pt.wind_kn, pt.gust_kn, pt.dir_deg, site).findings:
+            have = best.get(f.code)
+            if have is None or ORDER[f.level] > ORDER[have[0].level]:
+                best[f.code] = (f, pt)
+    for code in ("offshore_wind", "wind", "gust"):
+        if code in best:
+            f, pt = best[code]
+            c.add(Finding(f.level, "forecast_" + code,
+                          "Forecast: " + _AHEAD_TEXT[code].format(v=round(f.value)) + f" by {pt.label}",
+                          f.value))
+    return c
+
+
 def forecast_call(unit: Unit, cond: Conditions, site: Site,
                   nws_stop: bool = False, nws_caution: bool = False,
-                  lightning: Optional[Lightning] = None) -> Call:
+                  lightning: Optional[Lightning] = None,
+                  ahead=None, measured: bool = False) -> Call:
+    """Everything that does not come from a station.
+
+    ahead is None: the model's wind for right now is judged, as it always was.
+    ahead is a list (the forecast rule is on and the hourly forecast was
+    read): the window ahead is judged, and the model's wind for right now is
+    judged only when no station is reporting (measured is False)."""
     c = hazard_findings(cond, site, nws_stop, nws_caution, lightning)
-    c.extend(wind_findings(unit.limits, cond.wind_kn, cond.gust_kn, cond.dir_deg, site))
+    use_ahead = ahead is not None and site.forecast_rule.enabled
+    if not (use_ahead and measured):
+        c.extend(wind_findings(unit.limits, cond.wind_kn, cond.gust_kn, cond.dir_deg, site))
+    if use_ahead:
+        c.extend(ahead_findings(unit.limits, ahead, site))
     return c
 
 
@@ -203,10 +258,15 @@ def observed_call(unit: Unit, obs: Optional[Observation], site: Site) -> Call:
 
 def activity_call(unit: Unit, cond: Conditions, obs: Optional[Observation], site: Site,
                   nws_stop: bool = False, nws_caution: bool = False,
-                  lightning: Optional[Lightning] = None) -> dict:
+                  lightning: Optional[Lightning] = None, ahead=None) -> dict:
     """Forecast and measured calls combined — worst case wins, so a measured
-    exceedance raises the call even when the models say calm."""
-    f = forecast_call(unit, cond, site, nws_stop, nws_caution, lightning)
+    exceedance raises the call even when the models say calm.
+
+    With the forecast rule on and the window ahead supplied (see
+    forecast_call), measured wind decides the present and the forecast only
+    closes ahead of wind it shows arriving."""
+    f = forecast_call(unit, cond, site, nws_stop, nws_caution, lightning,
+                      ahead=ahead, measured=obs is not None)
     o = observed_call(unit, obs, site)
     combined = Call()
     combined.extend(f)
@@ -230,9 +290,20 @@ def craft_call(unit: Unit, wind, gust, direction, site: Site,
     return c.level, _SHORT[first.code].format(v=round(first.value))
 
 
-def fleet_calls(site: Site, wind, gust, direction, force_stop_reason=None) -> list:
-    return [(u, *craft_call(u, wind, gust, direction, site, force_stop_reason))
-            for u in site.fleet]
+def fleet_calls(site: Site, wind, gust, direction, force_stop_reason=None, ahead=None) -> list:
+    """Each craft's call from the best wind available now. With the forecast
+    rule on, a craft is also raised to what the window ahead shows, so the
+    fleet panel never reads GO beside an activity that was closed ahead."""
+    out = []
+    for u in site.fleet:
+        level, why = craft_call(u, wind, gust, direction, site, force_stop_reason)
+        if ahead is not None and site.forecast_rule.enabled and not force_stop_reason:
+            a = ahead_findings(u.limits, ahead, site)
+            if ORDER[a.level] > ORDER[level]:
+                first = next(f for f in a.findings if f.level == a.level)
+                level, why = a.level, first.text[0].lower() + first.text[1:]
+        out.append((u, level, why))
+    return out
 
 
 # ---------------------------------------------------------------------------

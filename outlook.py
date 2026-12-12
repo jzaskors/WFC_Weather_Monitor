@@ -33,6 +33,8 @@ import math
 from datetime import datetime, timedelta
 from typing import Callable, Optional
 
+from wxcore.ahead import parse_hourly, shift_hours     # parse_hourly is re-exported for monitor.py
+
 DEFAULTS = {
     "enabled": True,
     "hours": 6,                    # how far ahead the forecast part looks
@@ -183,18 +185,11 @@ def adjust_forecast(hours: list, obs_wind, obs_gust, model_wind, model_gust, cfg
     window: the further out, the more the model is taken at its word.
 
     hours: [{"when": datetime, "wind", "gust", "dir"}, ...] soonest first.
-    Returns (adjusted hours, wind shift, gust shift)."""
-    cap = cfg["bias_max_kn"]
-    bw = _clamp(obs_wind - model_wind, -cap, cap) if obs_wind is not None and model_wind is not None else 0.0
-    bg = _clamp(obs_gust - model_gust, -cap, cap) if obs_gust is not None and model_gust is not None else 0.0
-    n = max(len(hours), 1)
-    out = []
-    for i, h in enumerate(hours):
-        fade = max(0.0, 1 - (i + 1) / (n + 1))
-        out.append(dict(h,
-                        wind=None if h.get("wind") is None else max(0.0, h["wind"] + bw * fade),
-                        gust=None if h.get("gust") is None else max(0.0, h["gust"] + bg * fade)))
-    return out, bw, bg
+    Returns (adjusted hours, wind shift, gust shift).
+
+    The sum itself lives in wxcore/ahead.py, shared with the forecast rule, so
+    the outlook lines and a close made ahead of the wind use the same numbers."""
+    return shift_hours(hours, obs_wind, obs_gust, model_wind, model_gust, cfg["bias_max_kn"])
 
 
 def _clock(t: datetime) -> str:
@@ -310,34 +305,3 @@ def forecast_part(*, hours: list, obs_wind, obs_gust, model_wind, model_gust, mo
     else:
         basis = f"Based on the {model_label} hourly forecast, which matches the stations right now."
     return lines, basis
-
-
-def parse_hourly(payload: dict, now: datetime, hours: int, close_at: Optional[datetime] = None) -> list:
-    """Open-Meteo hourly block -> the next `hours` whole hours after now, as
-    [{"when", "wind", "gust", "dir"}, ...]. Stops at close_at if given."""
-    h = (payload or {}).get("hourly") or {}
-
-    def col(base):
-        if isinstance(h.get(base), list):
-            return h[base]
-        for k, v in h.items():
-            if k.startswith(base + "_") and isinstance(v, list):
-                return v
-        return []
-    times, w, g, d = h.get("time") or [], col("wind_speed_10m"), col("wind_gusts_10m"), col("wind_direction_10m")
-    out = []
-    for i, stamp in enumerate(times):
-        try:
-            t = datetime.fromisoformat(stamp).replace(tzinfo=now.tzinfo)
-        except (TypeError, ValueError):
-            continue
-        if t <= now or t > now + timedelta(hours=hours):
-            continue
-        if close_at is not None and t > close_at:
-            continue
-        wind = w[i] if i < len(w) else None
-        if wind is None:
-            continue
-        out.append({"when": t, "wind": wind, "gust": g[i] if i < len(g) else None,
-                    "dir": d[i] if i < len(d) else None})
-    return out

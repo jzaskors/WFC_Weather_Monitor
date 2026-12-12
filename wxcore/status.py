@@ -42,16 +42,19 @@ def force_stop_reason(cond: Conditions, nws_stop: bool, lightning_near: bool = F
 
 def assess(site: Site, cond: Conditions, obs: Optional[Observation], nws_alerts: list,
            now: datetime, forecast_source: Optional[str] = None,
-           agreement: Optional[dict] = None, lightning: Optional[Lightning] = None) -> dict:
+           agreement: Optional[dict] = None, lightning: Optional[Lightning] = None,
+           ahead: Optional[list] = None) -> dict:
     """Run every rule for the site and return the full snapshot.
 
-    now must be timezone-aware in the site's local zone.
+    now must be timezone-aware in the site's local zone. ahead is the
+    forecast for the close-ahead window (AheadPoints), or None when the
+    forecast rule is off or the hourly forecast could not be read.
     """
     nws_stop, nws_caution = classify_nws(nws_alerts, site)
 
     activities = []
     for unit in site.activities:
-        r = activity_call(unit, cond, obs, site, nws_stop, nws_caution, lightning)
+        r = activity_call(unit, cond, obs, site, nws_stop, nws_caution, lightning, ahead=ahead)
         call = r["call"]
         activities.append({
             "id": unit.id,
@@ -73,7 +76,7 @@ def assess(site: Site, cond: Conditions, obs: Optional[Observation], nws_alerts:
     near = lightning_active(lightning, site)
     fsr = force_stop_reason(cond, nws_stop, near)
     fleet = [{"id": u.id, "label": u.label, "level": lvl, "word": LEVEL_WORD[lvl], "reason": why}
-             for u, lvl, why in fleet_calls(site, fw, fg, fd, fsr)]
+             for u, lvl, why in fleet_calls(site, fw, fg, fd, fsr, ahead=ahead)]
 
     observation = None
     if obs is not None:
@@ -111,6 +114,10 @@ def assess(site: Site, cond: Conditions, obs: Optional[Observation], nws_alerts:
             "cape": _r(cond.cape, 0), "storm": cond.storm,
             "agreement": agreement,
         },
+        "forecast_ahead": None if ahead is None or not site.forecast_rule.enabled else {
+            "minutes": site.forecast_rule.close_ahead_min,
+            "measured_decides_now": obs is not None,
+            "points": [p.to_dict() for p in ahead]},
         "nws_alerts": sorted(set(nws_alerts)),
         "lightning": None if lightning is None else {
             "halt": near, "distance_mi": _r(lightning.distance_mi),

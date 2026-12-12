@@ -100,6 +100,19 @@ class NwsRouting:
 
 
 @dataclass(frozen=True)
+class ForecastRule:
+    """Closing ahead of the wind (Jonathan, Dec 12 2026).
+
+    enabled: when a station is reporting, measured wind decides and the
+    model's value for right now no longer closes anything by itself. Instead
+    the hourly forecast, shifted to match the stations, closes an activity
+    when it reaches that activity's HALT line within close_ahead_min minutes.
+    Off (the default) leaves every call exactly as it was before."""
+    enabled: bool = False
+    close_ahead_min: float = 60
+
+
+@dataclass(frozen=True)
 class ObservationSource:
     """A live station, in priority order. exposure_offset_kn > 0 means the
     station sits in more exposed water than the launch."""
@@ -141,6 +154,7 @@ class Site:
     fleet: tuple
     observation_sources: tuple
     forecast_models: tuple
+    forecast_rule: ForecastRule = ForecastRule()
 
     def is_offshore(self, deg: Optional[float]) -> bool:
         return any(arc.contains(deg) for arc in self.offshore_arcs)
@@ -223,6 +237,10 @@ def site_from_dict(d: dict) -> Site:
             params={k: v for k, v in s.items() if k not in _SOURCE_KEYS}))
 
     nws = d.get("nws_routing", {})
+    fr = d.get("forecast_rule") or {}
+    ahead_min = fr.get("close_ahead_min", 60)
+    if isinstance(ahead_min, bool) or not isinstance(ahead_min, (int, float)) or not 0 < ahead_min <= 180:
+        raise SiteConfigError(f"forecast_rule.close_ahead_min must be between 1 and 180 minutes (got {ahead_min!r})")
     return Site(
         id=d["id"], name=d["name"],
         short_name=d.get("short_name", d["name"]),
@@ -241,6 +259,7 @@ def site_from_dict(d: dict) -> Site:
         fleet=_units(d.get("fleet", []), "fleet"),
         observation_sources=tuple(sources),
         forecast_models=tuple(ForecastModel(**m) for m in d.get("forecast_models", [])),
+        forecast_rule=ForecastRule(enabled=fr.get("enabled") is True, close_ahead_min=float(ahead_min)),
     )
 
 
