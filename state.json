@@ -26,8 +26,8 @@
   "headsup_on": true,
   "activities": {
     "paddle": {
-      "level": "CAUTION",
-      "below_runs": 2,
+      "level": "GO",
+      "below_runs": 0,
       "below_peak": "GO"
     },
     "sail": {
