@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>West Harbor Weather</title>
-<meta name="description" content="Live wind, whether kayak and SUP rentals and sailing are open or closed for weather, and the forecast for The WaterFront Center, West Harbor, Oyster Bay.">
+<meta name="description" content="Live wind, whether Kayak and SUP rentals and sailing are open or closed for weather, and the forecast for The WaterFront Center, West Harbor, Oyster Bay.">
 <meta name="theme-color" content="#004680">
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -359,7 +359,7 @@ function dialSvg(o, arcs) {
   const dir = o.dir_deg;
   const ptr = dir == null ? '' : `<path d="M110 35 L95 2.5 Q110 9.5 125 2.5 Z" transform="rotate(${Math.round(dir)} 110 110)" fill="#004680" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
   const L = (ch, a, north) => `<text x="${P(a, 62)[0]}" y="${+P(a, 62)[1] + 5}" text-anchor="middle" font-size="13" font-weight="${north ? 700 : 600}" fill="${north ? '#c10016' : '#4a5d68'}">${ch}</text>`;
-  return `<svg class="dial" viewBox="0 0 220 220" role="img" aria-label="Wind ${R(o.wind_kn)} knots, gusts ${R(o.gust_kn)}, from ${esc(o.dir_compass || cmp(dir))}. The coloured arc is offshore for kayaks and SUPs.">
+  return `<svg class="dial" viewBox="0 0 220 220" role="img" aria-label="Wind ${R(o.wind_kn)} knots, gusts ${R(o.gust_kn)}, from ${esc(o.dir_compass || cmp(dir))}. The coloured arc is offshore for Kayaks and SUPs.">
 <defs><radialGradient id="dialface" cx="50%" cy="36%" r="72%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e6f0f5"/></radialGradient></defs>
 <circle cx="110" cy="110" r="96" fill="none" stroke="#dbe7ee" stroke-width="12"/>
 <circle cx="110" cy="110" r="89.5" fill="url(#dialface)" stroke="#c3d5de" stroke-width="1"/>${off}${t}
@@ -413,7 +413,7 @@ function nowPart(s, d) {
 <div class="stat"><div class="k">Gusts</div><div class="v n">${R(o.gust_kn)}</div><div class="s">knots</div></div>
 ${dialSvg(o, d.site.offshore_arcs)}
 <div class="stat"><div class="k">From</div><div class="v">${esc(o.dir_compass || '–')}</div><div class="s n">${o.dir_deg != null ? R(o.dir_deg) + '°' : '&nbsp;'}</div></div>
-</div><div class="cap">${o.offshore ? chip('Offshore for kayaks and SUPs', 'off') : '<i></i>offshore for kayaks and SUPs'}</div></div>
+</div><div class="cap">${o.offshore ? chip('Offshore for Kayaks and SUPs', 'off') : '<i></i>offshore for Kayaks and SUPs'}</div></div>
 <div class="tiles">${tiles}</div></section>`;
 }
 
@@ -452,8 +452,8 @@ function hoursPart(f, s, site) {
   const peak = rows.reduce((a, r) => G(r[1]) > G(a[1]) ? r : a, rows[0]);
   const kay = rows.find(([, i]) => G(i) >= gh || Wd(i) >= wh), sail = rows.find(([, i]) => G(i) >= sgh || Wd(i) >= swh);
   const pk = `Gusts peak near ${R(G(peak[1]))} kn around ${hclock(peak[0])}.`;
-  const lead = sail ? `Forecast reaches the sailing limit at ${hclock(sail[0])}${kay && kay[0] < sail[0] ? `, and the kayak and SUP limit at ${hclock(kay[0])}` : ''}. ${pk}`
-    : kay ? `Forecast reaches the kayak and SUP limit at ${hclock(kay[0])}. ${pk}`
+  const lead = sail ? `Forecast reaches the sailing limit at ${hclock(sail[0])}${kay && kay[0] < sail[0] ? `, and the Kayak and SUP limit at ${hclock(kay[0])}` : ''}. ${pk}`
+    : kay ? `Forecast reaches the Kayak and SUP limit at ${hclock(kay[0])}. ${pk}`
     : `${pk} The forecast stays under both activity limits.`;
   const has = k => f[k] && rows.some(([, i]) => f[k][i] != null);
   const tr = rows.map(([d, i], k) => `<tr><td class="n">${k === 0 ? 'Now' : esc(hclock(d))}</td><td class="n${G(i) >= gh ? ' over' : ''}">${R(f.gust[i])} kn</td><td class="n${Wd(i) >= wh ? ' over' : ''}">${R(f.wind[i])} kn</td><td>${esc(cmp(f.dir[i]))}</td>${has('rain_pct') ? `<td class="n">${R(f.rain_pct[i])}%</td>` : ''}${has('temp_f') ? `<td class="n">${R(f.temp_f[i])}°</td>` : ''}</tr>`).join('');
@@ -612,7 +612,7 @@ function daysPart(f, s, site) {
     const pills = [];
     if (sl) pills.push(chip(`Sailing closure likely ${sl}`, 'warn'));
     if (pk) pills.push(chip(`Kayak and SUP closure likely ${pk}`, 'warn'));
-    if (!pk && !sl) pills.push(chip('Good for kayaks, SUPs and sailing'));
+    if (!pk && !sl) pills.push(chip('Good for Kayaks, SUPs and sailing'));
     if (rp.length && Math.max(...rp) >= 40) pills.push(chip(`Rain chance up to ${R(Math.max(...rp))}%`, 'idle'));
     if (day.length < close - open) pills.push(chip(`Forecast covers until ${hr(new Date(day[day.length - 1][0].getTime() + 3600e3))}`, 'idle'));
     const range = R(wmin) === R(wmax) ? `${R(wmax)}` : `${R(wmin)}–${R(wmax)}`;
@@ -627,7 +627,7 @@ ${sp ? `${sp}<div class="sparkx"><span>${hr(day[0][0])}</span><span>${hr(new Dat
   if (!cards) return '';
   const failed = f.models_failed && f.models_failed.length ? ` ${f.models_failed.map(esc).join(', ')} did not answer.` : '';
   return `<section class="s-days"><div class="sh"><h2>3-day outlook</h2><span class="m">open hours, ${hm(open + ':00')} to ${hm(close + ':00')}</span></div><div class="days">${cards}</div>
-<p class="m foot">Small charts show gusts over sustained wind; the dashed line is the kayak and SUP limit (gusts ${R(pg)} kn). Middle of ${f.models.length} models (${f.models.map(esc).join(', ')}).${failed} Models often run light on sustained wind at the dock. Waves are estimated from wind and fetch.</p></section>`;
+<p class="m foot">Small charts show gusts over sustained wind; the dashed line is the Kayak and SUP limit (gusts ${R(pg)} kn). Middle of ${f.models.length} models (${f.models.map(esc).join(', ')}).${failed} Models often run light on sustained wind at the dock. Waves are estimated from wind and fetch.</p></section>`;
 }
 
 function briefPart(b, site) {
