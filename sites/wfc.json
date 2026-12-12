@@ -43,7 +43,7 @@
 
   "nws_routing": {
     "stop": ["Tornado", "Special Marine", "Marine Warning", "Hurricane",
-             "Tropical Storm", "Gale", "Storm Warning", "Severe Thunderstorm Warning"],
+             "Tropical Storm", "Gale Warning", "Storm Warning", "Severe Thunderstorm Warning"],
     "caution": []
   },
 
