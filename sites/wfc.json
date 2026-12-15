@@ -35,7 +35,7 @@
     "rain_stop_in_hr": 0.30,
     "cape_watch": 99999,
     "visibility_stop_mi": 0.5,
-    "lightning_stop_mi": 3,
+    "lightning_stop_mi": 10,
     "lightning_hold_min": 30
   },
 

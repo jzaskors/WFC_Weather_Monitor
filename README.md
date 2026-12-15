@@ -12,7 +12,7 @@ It runs on GitHub Actions every 10 minutes. There is no server to look after.
 
 | Email | Who gets it | When |
 |---|---|---|
-| **HALT** | Staff (`EMAIL_TO`) | An activity crosses a HALT line, lightning is within 3 miles, or a listed NWS warning is in force |
+| **HALT** | Staff (`EMAIL_TO`) | An activity crosses a HALT line, lightning is within 10 miles, or a listed NWS warning is in force |
 | **CLEAR** | Staff (`EMAIL_TO`) | Every reading has been back under the resume line for 3 runs in a row (about 30 minutes) |
 | **Manager heads-up** | Manager only (`MANAGER_TO`) | The wind climbs to within reach of a HALT line. At most once every 2 hours per activity. Staff are told nothing |
 | **Storm briefing** | Briefing list (`BRIEFING_TO`) | A significant storm is forecast. About once a month |
@@ -44,7 +44,7 @@ Set in `sites/wfc.json`. All in knots.
 
 A HALT also happens for:
 
-- **Lightning within 3 miles**, detected by the dock Tempest. Held for 30 minutes after the last close strike.
+- **Lightning within 10 miles**, detected by the dock Tempest. Held for 30 minutes after the last close strike.
 - **Rain** of 0.30 inches an hour or more.
 - **Visibility** under half a mile.
 - **Thunderstorms** in the forecast.
