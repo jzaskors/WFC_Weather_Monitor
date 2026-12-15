@@ -772,6 +772,7 @@ def send_sms(body):
 
 
 DEFAULT_FROM_NAME = "WFC Weather Monitor Alert System"
+IMAGE_CID = "conditions@wfcweather.com"      # Content-ID of the picture inside an email
 
 
 def send_email(subject, text_body, html_body=None, image_png=None):
@@ -795,14 +796,20 @@ def send_email(subject, text_body, html_body=None, image_png=None):
         return None
 
     if html_body:
-        msg = MIMEMultipart("related")
+        # The picture travels inside the email and the HTML points at it by its
+        # Content-ID. The id must look like an address (RFC 2392): Outlook shows
+        # a broken-picture box for a bare word such as "conditions", which is
+        # what the builders write, so it is given its full form here.
+        html_body = html_body.replace('"cid:conditions"', f'"cid:{IMAGE_CID}"')
+        msg = MIMEMultipart("related", type="multipart/alternative")
         alt = MIMEMultipart("alternative")
         alt.attach(MIMEText(text_body, "plain", "utf-8"))
         alt.attach(MIMEText(html_body, "html", "utf-8"))
         msg.attach(alt)
         if image_png:
-            img = MIMEImage(image_png, _subtype="png")
-            img.add_header("Content-ID", "<conditions>")
+            img = MIMEImage(image_png, _subtype="png", name="conditions.png")
+            img.add_header("Content-ID", f"<{IMAGE_CID}>")
+            img.add_header("X-Attachment-Id", IMAGE_CID)
             img.add_header("Content-Disposition", "inline", filename="conditions.png")
             msg.attach(img)
     else:
