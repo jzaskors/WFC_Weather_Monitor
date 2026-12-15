@@ -158,6 +158,8 @@
     "min_models": 2,
     "check_hours": [6, 15],
     "lead_hours": 6,
+    "secure_advice": false,
+    "secure_advice_note": "Jonathan, Dec 15 2026: the briefing shows conditions only. false leaves out the 'Secure by' line and the 'Secure before it arrives' list (the assets below are kept on file). Set to true to bring both back.",
     "wave_flag_ft": 1.0,
     "models": [
       { "name": "HRRR",  "id": "ncep_hrrr_conus" },

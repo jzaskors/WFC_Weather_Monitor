@@ -85,6 +85,8 @@ NWS_USER_AGENT = "WFC-weather-monitor (ops@thewaterfrontcenter.org)"
 DEFAULTS = {
     "wind_kn": 22, "gust_kn": None, "gust_agree_count": None, "min_hours": 3, "horizon_hours": 72, "agree_fraction": 0.6, "min_models": 2,
     "check_hours": [6, 15], "lead_hours": 6, "wave_flag_ft": 2.0, "merge_gap_hours": 3,
+    # False = conditions only: no "Secure by" line and no list of what to secure.
+    "secure_advice": True,
     # Level 1 is the base rule (wind_kn / gust_kn / min_hours). Its name:
     "level_name": "Blow",
     # Higher levels, weakest first: [{"name": "Gale", "gust_kn": 40, "min_hours": 2}, ...]
@@ -528,8 +530,10 @@ def build_bullets(an: dict, cfg: dict, now: datetime) -> tuple:
     span = (f"from {fmt_when(ev['start'], now)}" if open_end else
             f"{fmt_when(ev['start'], now)} to {fmt_when(ev['end'], now)}")
     head = f"{ev['level_name']}: {d} wind in West Harbor, {span}" + (f", {grange}" if grange else "")
-    sb = secure_by(ev["start"], cfg["lead_hours"])
-    bullets = [f"Secure by: {fmt_when(sb, now)}." if sb > now else "Secure now: it starts soon."]
+    bullets = []
+    if cfg.get("secure_advice", True):
+        sb = secure_by(ev["start"], cfg["lead_hours"])
+        bullets.append(f"Secure by: {fmt_when(sb, now)}." if sb > now else "Secure now: it starts soon.")
     wind = f"Wind: {d} {r(ev['peak_kn'])} kn" + (f", gusts {r(ev['peak_gust_kn'])}" if ev["peak_gust_kn"] else "")
     if ev.get("top_model_kn") is not None and (round(ev["top_model_kn"]) > round(ev["peak_kn"]) or
                                                round(ev.get("top_model_gust_kn") or 0) > round(ev["peak_gust_kn"] or 0)):
@@ -1306,7 +1310,7 @@ def main(argv: list) -> int:
     cur = current_dock(raw_site)
     bullets = bullets + nws_lines(alerts, now) + ([current_line(cur, an)] if cur else [])
     span = ev or nws_window_event(sig, an)
-    assets = assets_to_secure(span, an, cfg) if span else []
+    assets = assets_to_secure(span, an, cfg) if span and cfg.get("secure_advice", True) else []
     notes = []
     if failed:
         notes.append("Models missing this run: " + ", ".join(n for n, _ in failed) + ".")
@@ -1416,7 +1420,7 @@ def main(argv: list) -> int:
             if slot_due and in_daybefore_window(p_start, now, cfg) and not prev.get("daybefore"):
                 why = (f"Why now: day-before briefing for {fmt_when(p_start, now)}. Models are split: "
                        f"{len(holdouts)} of {len(an['per_model'])} still reach briefing level "
-                       f"({', '.join(holdouts)}). Treat it as possible; the earlier secure list still applies.")
+                       f"({', '.join(holdouts)}). Treat it as possible.")
                 png = render_png(an, cfg, now, headline, "DAY BEFORE", cur)
                 text, html = build_email(f"Models now split on the wind expected {fmt_when(p_start, now)}. " + headline,
                                          [why] + list(bullets), [], an, cfg, now, png is not None, note)
