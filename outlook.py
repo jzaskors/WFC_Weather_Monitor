@@ -198,7 +198,7 @@ def _clock(t: datetime) -> str:
 
 def activity_outlook(label: str, levels: list, hours: list, halted: bool,
                      wind_halt_now: bool, peak_text: Callable) -> str:
-    """One line for one activity.
+    """One short line for one activity.
 
     levels: 'GO' / 'CAUTION' / 'STOP' for each forecast hour, from the wind
     rules ('CAUTION' = between the resume line and the HALT line).
@@ -206,24 +206,20 @@ def activity_outlook(label: str, levels: list, hours: list, halted: bool,
     end = _clock(hours[-1]["when"])
     if halted:
         if not wind_halt_now and all(lv != "STOP" for lv in levels):
-            return (f"{label}: the HALT is not from wind, and wind is forecast to stay under the "
-                    f"HALT line through {end}.")
+            return f"{label}: wind stays under the HALT line through {end}."
         # first hour from which everything is under the resume line
         k = next((i for i in range(len(levels)) if all(lv == "GO" for lv in levels[i:])), None)
         if k is not None:
-            return (f"{label}: forecast drops below the resume line around {_clock(hours[k]['when'])}. "
-                    f"A CLEAR follows once the stations confirm it.")
+            return f"{label}: CLEAR possible around {_clock(hours[k]['when'])}."
         if all(lv != "STOP" for lv in levels[-2:]):
-            return (f"{label}: forecast eases under the HALT line but not below the resume line; "
-                    f"no CLEAR expected before {end}.")
-        return f"{label}: likely to stay halted through {end}."
+            return f"{label}: easing, but no CLEAR expected before {end}."
+        return f"{label}: HALT likely through {end}."
     k = next((i for i, lv in enumerate(levels) if lv == "STOP"), None)
     if k is not None:
-        return f"{label}: likely to reach the HALT line around {_clock(hours[k]['when'])} ({peak_text(k)})."
+        return f"{label}: HALT likely around {_clock(hours[k]['when'])} ({peak_text(k)})."
     if any(lv == "CAUTION" for lv in levels):
         i = max(range(len(levels)), key=lambda j: (levels[j] == "CAUTION", hours[j].get("gust") or 0))
-        return (f"{label}: forecast comes close to the HALT line around {_clock(hours[i]['when'])} "
-                f"({peak_text(i)}) but stays under it through {end}.")
+        return f"{label}: near the HALT line around {_clock(hours[i]['when'])} ({peak_text(i)})."
     return f"{label}: no HALT expected through {end}."
 
 
@@ -233,48 +229,45 @@ def activity_outlook(label: str, levels: list, hours: list, halted: bool,
 def build_lines(*, now: datetime, cfg: dict, wind: Optional[dict], pressure: Optional[dict],
                 pressure_station: Optional[str], forecast_lines: list, basis: Optional[str],
                 is_offshore: Callable) -> list:
-    """The outlook as plain lines, most useful first. Empty when nothing
-    could be worked out."""
+    """The outlook as short plain lines, most useful first. Empty when nothing
+    could be worked out. Facts only: which stations and how the forecast was
+    shifted are in the run log (basis is accepted for that and not printed)."""
     lines = []
     if wind is not None:
-        who = " and ".join(wind["stations"])
         dw, dg = wind["d_wind"], wind["d_gust"]
         if wind["kind"] == "steady":
-            lines.append(f"Wind: steady over the last hour ({who}).")
+            lines.append("Wind: steady over the last hour.")
         else:
+            word = "up" if wind["kind"] == "building" else "down"
             bits = []
             if abs(dw) >= 1:
-                bits.append(f"{abs(round(dw))} kn sustained")
+                bits.append(f"{word} {abs(round(dw))} kn")
             if dg is not None and abs(dg) >= 1:
-                bits.append(f"{abs(round(dg))} kn in the gusts")
-            word = "up" if wind["kind"] == "building" else "down"
-            detail = f" {word.capitalize()} " + " and ".join(bits) + " over the last hour" if bits else ""
-            lines.append(f"Wind: {wind['kind']}.{detail} ({who}).")
+                bits.append(f"gusts {word} {abs(round(dg))}")
+            detail = ", " + " and ".join(bits) + " in the last hour" if bits else ""
+            lines.append(f"Wind: {wind['kind']}{detail}.")
         if wind["shift"] is not None and abs(wind["shift"]) >= cfg["shift_deg"]:
             a, b = compass(wind["dir_then"]), compass(wind["dir_now"])
             if a != b:
-                line = f"Direction: swung from {a} to {b} in the last hour."
+                line = f"Direction: {a} to {b} in the last hour"
                 if is_offshore(wind["dir_now"]) and not is_offshore(wind["dir_then"]):
-                    line += " It is now offshore, which pushes paddle craft out."
+                    line += ", now offshore"
                 elif is_offshore(wind["dir_then"]) and not is_offshore(wind["dir_now"]):
-                    line += " It is no longer offshore."
-                lines.append(line)
+                    line += ", no longer offshore"
+                lines.append(line + ".")
     if pressure is not None:
         amt = abs(pressure["change_mb"])
-        where = f" at {pressure_station}" if pressure_station else ""
         if pressure["kind"] == "steady":
-            lines.append(f"Pressure: steady over the last 3 hours{where}.")
+            lines.append("Pressure: steady.")
         else:
             line = (f"Pressure: {pressure['kind']}, {'down' if pressure['change_mb'] < 0 else 'up'} "
-                    f"{amt:.1f} mb in 3 hours{where}.")
+                    f"{amt:.1f} mb in 3 hours.")
             if pressure["kind"] == "falling fast":
-                line += " A fast fall usually means stronger wind is on the way."
+                line += " Stronger wind likely."
             elif pressure["kind"] == "rising fast":
-                line += " A fast rise often brings a gusty wind shift as the weather clears."
+                line += " Gusty wind shift likely."
             lines.append(line)
     lines.extend(forecast_lines)
-    if forecast_lines and basis:
-        lines.append(basis)
     return lines
 
 
@@ -294,7 +287,7 @@ def forecast_part(*, hours: list, obs_wind, obs_gust, model_wind, model_gust, mo
         def peak_text(i, _adj=adj):
             h = _adj[i]
             g = f", gusts {round(h['gust'])}" if h.get("gust") is not None else ""
-            return f"forecast {round(h['wind'])} kn{g} from the {compass(h.get('dir'))}"
+            return f"{round(h['wind'])} kn{g}, {compass(h.get('dir'))}"
         lines.append(activity_outlook(a["label"], levels, adj, a["halted"], a["wind_halt_now"], peak_text))
     if abs(bw) >= 1.5 or abs(bg) >= 1.5:
         def signed(v, what):

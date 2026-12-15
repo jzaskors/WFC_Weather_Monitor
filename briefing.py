@@ -394,15 +394,15 @@ def update_reasons(prev: dict, cur: dict, cfg: dict) -> list:
     pl, cl = prev.get("level", 1), cur.get("level", 1)
     if cl > pl:
         if pl == 0:
-            out.append(f"the forecast models now agree on {name(cl).lower()}-level wind at the dock")
+            out.append(f"models now agree on {name(cl).lower()}-level wind")
         else:
-            out.append(f"it has stepped up from {name(pl).lower()} to {name(cl).lower()} level")
+            out.append(f"up from {name(pl).lower()} to {name(cl).lower()} level")
     pg, cg = prev.get("gust"), cur.get("gust") or 0
     if pl >= 1 and isinstance(pg, (int, float)) and cg >= pg + cfg["update_gust_kn"]:
-        out.append(f"forecast gusts are up from {pg:g} to {cg:g} kn")
+        out.append(f"gusts up from {pg:g} to {cg:g} kn")
     ps, cs = _t(prev.get("start")), _t(cur.get("start"))
     if ps is not None and cs is not None and ps - cs >= timedelta(hours=cfg["update_sooner_hours"]):
-        out.append(f"it now starts about {round((ps - cs).total_seconds() / 3600)} hours sooner")
+        out.append(f"starts about {round((ps - cs).total_seconds() / 3600)} hours sooner")
     return out
 
 
@@ -485,45 +485,40 @@ def gust_range(ev: dict) -> str:
 
 
 def current_line(cur: Optional[dict], an: dict) -> str:
-    """One bullet: what the WFC dock station reads right now, next to what
-    the models have for this hour."""
+    """One bullet: what the WFC dock station reads right now."""
     if not cur:
         return ""
     if cur.get("error"):
-        return f"Right now at the WFC race dock: station not reporting ({cur['error']})."
-    gust = f", gusting {r(cur['gust_kn'])}" if cur.get("gust_kn") is not None else ""
-    frm = f" from the {compass(cur['dir'])}" if cur.get("dir") is not None else ""
-    line = (f"Right now at the WFC race dock: {r(cur['wind_kn'])} kn{gust}{frm} "
-            f"(station reading, {round(cur.get('age_min', 0))} min ago).")
-    if an["wind"] and an["wind"][0] is not None:
-        mg = f", gusts {r(an['gust'][0])}" if an["gust"][0] is not None else ""
-        line += f" The models have {r(an['wind'][0])} kn{mg} for this hour."
-    return line
+        return "Dock now: station not reporting."
+    gust = f", gusts {r(cur['gust_kn'])}" if cur.get("gust_kn") is not None else ""
+    frm = f", {compass(cur['dir'])}" if cur.get("dir") is not None else ""
+    return f"Dock now: {r(cur['wind_kn'])} kn{gust}{frm}."
 
 
 def build_bullets(an: dict, cfg: dict, now: datetime) -> tuple:
-    """(headline, [bullet, ...]) for the first storm, or a quiet summary."""
-    ev, level = an["main"], level_text(cfg)
+    """(headline, [bullet, ...]) for the first storm, or a quiet summary.
+
+    Bullets are a label and the fact, nothing else: the email is read on a
+    phone by people about to go and tie things down. How the levels are
+    worked out is in the README, not here."""
+    ev = an["main"]
     n_models = len(an["per_model"])
     if ev is None:
         peak = max((x for x in an["wind"] if x is not None), default=None)
         i = an["wind"].index(peak) if peak is not None else None
-        head = f"No storm-level wind agreed for West Harbor in the next {cfg['horizon_hours']} hours"
+        head = f"No storm-level wind in the next {cfg['horizon_hours']} hours"
         bullets = []
         if peak is not None:
             gmax = max((g for g in an["gust"] if g is not None), default=None)
-            gtxt = f", gusts to {r(gmax)}" if gmax is not None else ""
-            bullets.append(f"Strongest wind the models agree on: {r(peak)} kn sustained{gtxt}, from the "
-                           f"{compass(an['dir'][i])}, {fmt_when(an['times'][i], now)}.")
-        bullets.append(f"Briefing level is {level}, for at least {cfg['min_hours']} hours.")
+            gtxt = f", gusts {r(gmax)}" if gmax is not None else ""
+            bullets.append(f"Peak: {compass(an['dir'][i])} {r(peak)} kn{gtxt}, {fmt_when(an['times'][i], now)}.")
         lone = [m for m in an["per_model"] if m["hours_over"]]
         if lone:
-            bullets.append("Not agreed, but some models reach briefing level: " +
-                           ", ".join(m["name"] for m in lone) + f" ({len(lone)} of {n_models}).")
+            bullets.append(f"Models at briefing level: {len(lone)} of {n_models} (" +
+                           ", ".join(m["name"] for m in lone) + ").")
         return head, bullets
 
     over = [m for m in an["per_model"] if m["hours_over"]]
-    under = [m for m in an["per_model"] if not m["hours_over"]]
     d = compass(ev["dir"])
     grange = gust_range(ev)
     # A window that runs to the last forecast hour has not ended: the models
@@ -534,51 +529,28 @@ def build_bullets(an: dict, cfg: dict, now: datetime) -> tuple:
             f"{fmt_when(ev['start'], now)} to {fmt_when(ev['end'], now)}")
     head = f"{ev['level_name']}: {d} wind in West Harbor, {span}" + (f", {grange}" if grange else "")
     sb = secure_by(ev["start"], cfg["lead_hours"])
-    mid = f"{r(ev['peak_kn'])} kn sustained" + (f", gusts {r(ev['peak_gust_kn'])}" if ev["peak_gust_kn"] else "")
-    top = f"{r(ev['top_model_kn'])} kn sustained" + (f", gusts {r(ev['top_model_gust_kn'])}"
-                                                       if ev["top_model_gust_kn"] else "")
-    n = cfg.get("gust_agree_count")
-    who = f"at least {n} models show" if n else "most models show"
-    levels = cfg.get("levels") or []
-    if ev["level"] >= 2 and ev["level"] - 2 < len(levels):
-        why = f"{who} gusts of {levels[ev['level'] - 2]['gust_kn']:g} kn or more"
-    elif ev.get("low_only") and exposed_text(cfg):
-        why = f"it meets the lower bar for the exposed side, {exposed_text(cfg)}"
-    else:
-        why = f"it meets {level_text(cfg).split(' (')[0]}"
-    bullets = [
-        f"What: {d} wind at the dock. Middle of the models: {mid}. Strongest model: {top}. "
-        f"Plan for the strongest.",
-        f"Level: {ev['level_name']}, because {why}.",
-        f"Starts: {fmt_when(ev['start'], now)} (first hour the models agree on it).",
-    ]
+    bullets = [f"Secure by: {fmt_when(sb, now)}." if sb > now else "Secure now: it starts soon."]
+    wind = f"Wind: {d} {r(ev['peak_kn'])} kn" + (f", gusts {r(ev['peak_gust_kn'])}" if ev["peak_gust_kn"] else "")
+    if ev.get("top_model_kn") is not None and (round(ev["top_model_kn"]) > round(ev["peak_kn"]) or
+                                               round(ev.get("top_model_gust_kn") or 0) > round(ev["peak_gust_kn"] or 0)):
+        wind += f". Strongest model: {r(ev['top_model_kn'])} kn" + (
+            f", gusts {r(ev['top_model_gust_kn'])}" if ev["top_model_gust_kn"] else "")
+    bullets.append(wind + ".")
     if open_end:
-        bullets.append(f"Peak and end: not known yet. The forecast only reaches {last} and the wind is still "
-                       f"at briefing level then. Later briefings will fill this in.")
+        bullets.append(f"Starts: {fmt_when(ev['start'], now)}. Peak and end not known yet (forecast stops {last}).")
     else:
-        bullets.append(f"Peaks: {fmt_when(ev['peak_time'], now)}.")
-        bullets.append(f"Ends: {fmt_when(ev['end'], now)}, after about {ev['hours']} hours.")
+        bullets.append(f"Starts: {fmt_when(ev['start'], now)}. Peaks: {fmt_when(ev['peak_time'], now)}. "
+                       f"Ends: {fmt_when(ev['end'], now)}.")
     wave = ev["wave_ft"]
     if wave is not None:
-        flag = " That is above your flag level." if wave >= cfg["wave_flag_ft"] else ""
-        bullets.append(f"Waves in West Harbor: about {wave:.1f} ft {'in the hours forecast so far' if open_end else 'at the peak'}, estimated from wind and "
-                       f"open water to the {d}.{flag}")
-    agree = f"Model agreement: {len(over)} of {n_models} models reach briefing level"
-    if under:
-        agree += "; " + ", ".join(
-            f"{m['name']} tops out at {r(m['peak_kn'])} kn" +
-            (f", gusts {r(m['peak_gust_kn'])}" if m["peak_gust_kn"] is not None else "") for m in under)
-    bullets.append(agree + ".")
-    if sb > now:
-        bullets.append(f"Have everything secured by {fmt_when(sb, now)}.")
-    else:
-        bullets.append("Onset is close: secure what you can now.")
+        flag = ", above flag level" if wave >= cfg["wave_flag_ft"] else ""
+        bullets.append(f"Harbor waves: about {wave:.1f} ft{flag}.")
+    bullets.append(f"Models: {len(over)} of {n_models} agree.")
     if len(an["events"]) > 1:
         others = [e for e in an["events"] if e is not ev]
-        bullets.append("After that: " + "; ".join(
-            f"another spell ({e['level_name'].lower()} level) {fmt_when(e['start'], now)} to "
-            f"{fmt_when(e['end'], now)}, {gust_range(e) or 'peaking near ' + r(e['peak_kn']) + ' kn'}"
-            for e in others) + ".")
+        bullets.append("Next: " + "; ".join(
+            f"{e['level_name']}, {fmt_when(e['start'], now)} to {fmt_when(e['end'], now)}, "
+            f"{gust_range(e) or 'near ' + r(e['peak_kn']) + ' kn'}" for e in others) + ".")
     return head, bullets
 
 
@@ -759,6 +731,9 @@ def esc(s) -> str:
     return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
+FOOTER = "Automated from public forecast models. A planning aid: check the marine forecast."
+
+
 def build_email(headline, bullets, assets, an, cfg, now, has_image, note="") -> tuple:
     rows = [(m["name"], r(m["peak_kn"]), r(m["peak_gust_kn"]),
              f"{m['hours_over']} h" if m["hours_over"] else "none",
@@ -766,12 +741,11 @@ def build_email(headline, bullets, assets, an, cfg, now, has_image, note="") -> 
     text = headline + "\n\n" + "\n".join(f"  • {b}" for b in bullets)
     if assets:
         text += "\n\nSecure before it arrives:\n" + "\n".join(f"  [ ] {l}: {a}" for l, a in assets)
-    text += "\n\nModel by model (peak sustained / peak gust / hours at briefing level / first hour):\n"
+    text += "\n\nModel by model (peak wind / peak gust / hours at level / from):\n"
     text += "\n".join(f"  {n:<6} {p:>3} kn / {g:>3} kn / {h:>5} / {f}" for n, p, g, h, f in rows)
     if note:
         text += "\n\n" + note
-    text += ("\n\nAutomated briefing from public forecast models for the WFC dock. It is a planning "
-             "aid, not a forecaster: check the marine forecast before relying on it.")
+    text += "\n\n" + FOOTER
 
     h = ['<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5;max-width:640px">',
          f'<p style="margin:0 0 10px;font-size:17px"><b>{esc(headline)}</b></p>',
@@ -788,22 +762,19 @@ def build_email(headline, bullets, assets, an, cfg, now, has_image, note="") -> 
     h.append('<p style="margin:16px 0 4px;font-size:16px"><b>Model by model</b></p>'
              '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:14px">'
              '<tr style="color:#555;font-size:12px"><td style="padding:4px 6px 4px 0">Model</td>'
-             '<td style="padding:4px 6px">Wind</td><td style="padding:4px 6px">Gust</td>'
-             '<td style="padding:4px 6px">Hours over</td><td style="padding:4px 6px">From</td></tr>' +
+             '<td style="padding:4px 6px">Peak wind</td><td style="padding:4px 6px">Peak gust</td>'
+             '<td style="padding:4px 6px">Hours at level</td><td style="padding:4px 6px">From</td></tr>' +
              "".join(f'<tr><td style="{cell};padding-left:0"><b>{esc(n)}</b></td>'
                      f'<td style="{cell};white-space:nowrap">{esc(p)} kn</td>'
                      f'<td style="{cell};white-space:nowrap">{esc(g) + " kn" if g != "–" and g != "—" else "—"}</td>'
                      f'<td style="{cell}">{esc(hh)}</td>'
                      f'<td style="{cell}">{esc(f)}</td></tr>'
-                     for n, p, g, hh, f in rows) + "</table>"
-             '<p style="margin:4px 0 0;font-size:12px;color:#777">Peak sustained wind and peak gust in the '
-             'forecast, hours at briefing level, and the first hour it gets there.</p>')
+                     for n, p, g, hh, f in rows) + "</table>")
     if note:
         h.append(f'<p style="margin:12px 0 4px;padding:8px 10px;background:#fff4e5;border-left:4px solid #b87400;'
                  f'font-size:13px">{esc(note)}</p>')
     h.append('<p style="margin:14px 0 0;font-size:12px;color:#777;border-top:1px solid #eee;padding-top:8px">'
-             'Automated briefing from public forecast models for the WFC dock. It is a planning aid, not a '
-             'forecaster: check the marine forecast before relying on it.</p></div>')
+             f'{esc(FOOTER)}</p></div>')
     return text, "".join(h)
 
 
@@ -1203,19 +1174,19 @@ def fetch_nws(raw_site: dict, cfg: dict) -> tuple:
 
 
 def nws_lines(alerts: list, now: datetime) -> list:
-    """Bullets naming what NWS has out: trigger alerts with their times, then
-    the other wind and marine alerts by name."""
-    out = []
+    """One bullet naming what NWS has out: trigger alerts with their times,
+    then the other wind and marine alerts by name."""
+    parts = []
     for a in sorted((a for a in alerts if a["trigger"]), key=lambda a: -a["rank"]):
         if a["onset"] and a["onset"] > now:
-            span = f"from {fmt_when(a['onset'], now)}" + (f" to {fmt_when(a['ends'], now)}" if a["ends"] else "")
+            span = f"{fmt_when(a['onset'], now)}" + (f" to {fmt_when(a['ends'], now)}" if a["ends"] else "")
         else:
-            span = "in effect now" + (f", until {fmt_when(a['ends'], now)}" if a["ends"] else "")
-        out.append(f"National Weather Service: {a['event']} {span}.")
+            span = "now" + (f" until {fmt_when(a['ends'], now)}" if a["ends"] else "")
+        parts.append(f"{a['event']}, {span}")
     other = sorted({a["event"] for a in alerts if a["show"] and not a["trigger"]})
     if other:
-        out.append("Also out from the National Weather Service: " + ", ".join(other) + ".")
-    return out
+        parts.append(("Also " if parts else "") + ", ".join(other))
+    return ["NWS: " + ". ".join(parts) + "."] if parts else []
 
 
 def nws_window_event(sig: Optional[dict], an: dict) -> Optional[dict]:
@@ -1308,8 +1279,7 @@ def main(argv: list) -> int:
             if b["nws_tries"] >= 3 and sig is not None:
                 lines = nws_lines(alerts, now)
                 head = f"NWS {top_alert} for the WFC area"
-                why = ("The forecast models could not be reached, so this briefing has no wind forecast "
-                       "or chart. Check the marine forecast.")
+                why = "Forecast models could not be reached: no wind forecast or chart. Check the marine forecast."
                 text = head + "\n\n" + "\n".join(f"  • {l}" for l in lines) + "\n\n" + why
                 html = (f'<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;'
                         f'line-height:1.5;max-width:640px"><p><b>{esc(head)}</b></p><ul>' +
@@ -1331,18 +1301,17 @@ def main(argv: list) -> int:
     sig = event_signature(ev) or nws_signature(trig)
     cs = _t(sig["start"]) if sig else None
     if ev is None and sig is not None:               # a storm known only from the NWS alert
-        headline = (f"NWS {top_alert} for the WFC area, {fmt_when(cs, now)} to "
-                    f"{fmt_when(_t(sig['end']), now)}. The models do not agree on storm-level wind at the dock yet")
+        headline = (f"NWS {top_alert}, {fmt_when(cs, now)} to {fmt_when(_t(sig['end']), now)}. "
+                    f"Models do not yet agree on storm-level wind at the dock")
     cur = current_dock(raw_site)
-    lead = ([current_line(cur, an)] if cur else []) + nws_lines(alerts, now)
-    bullets = lead + bullets
+    bullets = bullets + nws_lines(alerts, now) + ([current_line(cur, an)] if cur else [])
     span = ev or nws_window_event(sig, an)
     assets = assets_to_secure(span, an, cfg) if span else []
     notes = []
     if failed:
-        notes.append("Models that did not answer this run: " + ", ".join(n for n, _ in failed) + ".")
+        notes.append("Models missing this run: " + ", ".join(n for n, _ in failed) + ".")
     if not nws_complete:
-        notes.append("National Weather Service alerts could not be fully checked this run.")
+        notes.append("NWS alerts could not be fully checked this run.")
     note = " ".join(notes)
     print(headline)
     for line in bullets:
@@ -1395,7 +1364,7 @@ def main(argv: list) -> int:
         word = {"new": "", "update": "UPDATE", "daybefore": "DAY BEFORE"}[kind]
         body = list(bullets)
         if reasons:
-            body.insert(0, "Why you are getting this: " + "; ".join(reasons) + ".")
+            body.insert(0, "Why now: " + "; ".join(reasons) + ".")
         png = render_png(an, cfg, now, headline, word, cur)
         text, html = build_email(headline, body, assets, an, cfg, now, png is not None, note)
         return send(f"⚠️ {tag} storm briefing — {word + ': ' if word else ''}{what}", text, html, png) is True
@@ -1414,11 +1383,11 @@ def main(argv: list) -> int:
         if not arrived:
             reasons = update_reasons(prev, sig, cfg)
             if rank > int(prev.get("nws_rank") or 0):
-                reasons.append(f"the National Weather Service has issued a {top_alert}")
+                reasons.append(f"NWS issued a {top_alert}")
             daybefore_now = slot_due and in_window and not prev.get("daybefore")
             if daybefore_now:
                 kind = "update" if reasons else "daybefore"
-                reasons.append("this is the day-before briefing, built on the newest model runs")
+                reasons.append("day-before briefing")
         if reasons and (daybefore_now or int(prev.get("updates") or 0) < cfg["max_updates"]):
             if not deliver(kind, reasons):
                 print("briefing: update not sent; will retry on the next run")
@@ -1445,10 +1414,9 @@ def main(argv: list) -> int:
             # some still reach briefing level. That is not an all-clear: say nothing,
             # except that the promised day-before briefing still goes out, saying so.
             if slot_due and in_daybefore_window(p_start, now, cfg) and not prev.get("daybefore"):
-                why = (f"Why you are getting this: this is the day-before briefing for the wind expected "
-                       f"{fmt_when(p_start, now)}. The models no longer agree on it, but {len(holdouts)} of "
-                       f"{len(an['per_model'])} still reach briefing level ({', '.join(holdouts)}), so treat it "
-                       f"as possible. The secure list from the first briefing still applies if you want to be safe.")
+                why = (f"Why now: day-before briefing for {fmt_when(p_start, now)}. Models are split: "
+                       f"{len(holdouts)} of {len(an['per_model'])} still reach briefing level "
+                       f"({', '.join(holdouts)}). Treat it as possible; the earlier secure list still applies.")
                 png = render_png(an, cfg, now, headline, "DAY BEFORE", cur)
                 text, html = build_email(f"Models now split on the wind expected {fmt_when(p_start, now)}. " + headline,
                                          [why] + list(bullets), [], an, cfg, now, png is not None, note)
@@ -1463,7 +1431,7 @@ def main(argv: list) -> int:
         elif p_start is not None and now < p_start:
             # briefed, and it has dropped out of the forecast before arriving
             png = render_png(an, cfg, now, headline, "STAND DOWN", cur)
-            text, html = build_email("Stand down: the storm briefed earlier is no longer expected. " + headline,
+            text, html = build_email("Stand down: the storm briefed earlier is no longer expected.",
                                      bullets, [], an, cfg, now, png is not None, note)
             if send(f"✅ {tag} storm briefing — stand down, storm no longer expected",
                     text, html, png) is not True:

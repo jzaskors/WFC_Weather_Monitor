@@ -54,6 +54,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import smtplib
 import sys
 import time
@@ -662,6 +663,39 @@ def obs_line(obs):
             f"({round(obs.age_min)} min ago)")
 
 
+def dock_short(obs, fc) -> str:
+    """The wind right now in a few words, for the foot of an email."""
+    if obs is not None:
+        gust = f", gusts {round(obs.gust_kn)}" if obs.gust_kn is not None else ""
+        d = f", {compass(obs.dir_deg)}" if obs.dir_deg is not None else ""
+        return f"Dock now: {kn(obs.wind_kn)} kn{gust}{d}"
+    if fc:
+        return (f"No station reporting. Forecast now: {kn(fc['wind'])} kn, gusts {kn(fc['gust'])}, "
+                f"{compass(fc['dir'])}")
+    return "No station or forecast reading"
+
+
+def stations_short(readings: list) -> str:
+    """Every station that answered, on one line: 'WFC race dock 5 g10, Sagamore YC 6 g11 WNW'."""
+    bits = []
+    for src, o in readings:
+        gust = f" g{round(o.gust_kn)}" if o.gust_kn is not None else ""
+        d = "" if src.params.get("ignore_direction") or o.dir_deg is None else f" {compass(o.dir_deg)}"
+        bits.append(f"{src.label.split(' (')[0]} {kn(o.wind_kn)}{gust}{d}")
+    return "Stations (kn): " + ", ".join(bits) if bits else ""
+
+
+def short_reason(text: str) -> str:
+    """A reason as an email shows it: the fact, without the explanation.
+    'Gusts 18 kn — MEASURED at 3 stations, weighted' -> 'Gusts 18 kn (measured)'."""
+    measured = " — MEASURED" in text
+    head = text.split(" — MEASURED")[0]
+    if head.startswith("Lightning"):
+        m = re.search(r"Holds (\d+) more min", head)
+        return head.split(" — ")[0] + (f". Holds {m.group(1)} more min." if m else ".")
+    return head.split(" — ")[0] + (" (measured)" if measured else "")
+
+
 def agreement_line(ag):
     if ag["level"] == "SINGLE-SOURCE":
         return "Model confidence: single-source (cross-check unavailable)"
@@ -828,26 +862,25 @@ def fleet_table_text(rows):
                      for label, lvl, why in rows)
 
 
-DISCLAIMER = ("Forecast and observation based. Confirm lightning by eye and ear and apply "
-              "the 30-30 rule. This assists the call; it does not make it.")
+DISCLAIMER = "This assists the call; it does not make it. Confirm lightning by eye and ear (30-30 rule)."
 
 
-OUTLOOK_TITLE = "Outlook, next few hours"
-OUTLOOK_NOTE = "A guide only. The call changes when the stations say so, not before."
+OUTLOOK_TITLE = "Next few hours"
 
 
 def build_message(lead, reasons, ctx, has_image, reasons_title="Reasons"):
-    """(text_body, html_body) for an alert or all-clear."""
-    details = [f"Forecast: {ctx['cond_line']}", ctx["obs_line"],
-               f"Primary model: {ctx['source'] or 'none'}", ctx["agreement_line"]]
+    """(text_body, html_body) for an alert or all-clear. Kept short on
+    purpose: the lead, the reasons, the picture, the fleet, the next few
+    hours, and one or two lines of readings. Model names, model agreement and
+    station weights are in the run log, not the email."""
+    reasons = [short_reason(r) for r in reasons]
+    details = [ctx.get("dock_short") or ctx["obs_line"]]
+    if ctx.get("stations_short"):
+        details.append(ctx["stations_short"])
     if ctx["nws_names"]:
-        details.append(f"NWS alerts: {', '.join(ctx['nws_names'])}")
+        details.append(f"NWS: {', '.join(ctx['nws_names'])}")
     if ctx.get("lightning_line"):
         details.append(ctx["lightning_line"])
-    if ctx.get("station_lines"):
-        details.append("")
-        details.append("Every station right now:")
-        details.extend(ctx["station_lines"])
 
     text = lead
     if reasons:
@@ -856,13 +889,13 @@ def build_message(lead, reasons, ctx, has_image, reasons_title="Reasons"):
         text += "\n\nFleet:\n" + fleet_table_text(ctx["fleet_rows"])
     outlook_rows = ctx.get("outlook_lines") or []
     if outlook_rows:
-        text += f"\n\n{OUTLOOK_TITLE}:\n" + "\n".join(f"  • {r}" for r in outlook_rows) + f"\n  {OUTLOOK_NOTE}"
+        text += f"\n\n{OUTLOOK_TITLE}:\n" + "\n".join(f"  • {r}" for r in outlook_rows)
     if ctx["gaps"]:
         text += "\n\nData gaps:\n" + "\n".join(f"  ! {g}" for g in ctx["gaps"])
     text += "\n\n" + "\n".join(details) + "\n\n" + DISCLAIMER
 
     h = ['<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;'
-         'line-height:1.5;max-width:620px">', f'<p style="margin:0 0 10px"><b>{esc(lead)}</b></p>']
+         'line-height:1.5;max-width:620px">', f'<p style="margin:0 0 10px;font-size:17px"><b>{esc(lead)}</b></p>']
     if reasons:
         h.append('<ul style="margin:0 0 12px;padding-left:20px">' +
                  "".join(f"<li>{esc(r)}</li>" for r in reasons) + "</ul>")
@@ -876,9 +909,8 @@ def build_message(lead, reasons, ctx, has_image, reasons_title="Reasons"):
         h.append('<div style="margin:12px 0 4px;padding:8px 12px;background:#eef4fb;'
                  'border-left:4px solid #2b6cb0;font-size:14px">'
                  f'<b>{esc(OUTLOOK_TITLE)}</b>'
-                 '<ul style="margin:6px 0 6px;padding-left:18px">' +
-                 "".join(f"<li>{esc(r)}</li>" for r in outlook_rows) + "</ul>"
-                 f'<span style="font-size:12px;color:#555">{esc(OUTLOOK_NOTE)}</span></div>')
+                 '<ul style="margin:6px 0 2px;padding-left:18px">' +
+                 "".join(f"<li>{esc(r)}</li>" for r in outlook_rows) + "</ul></div>")
     if ctx["gaps"]:
         h.append('<p style="margin:12px 0 4px;padding:8px 10px;background:#fff4e5;'
                  'border-left:4px solid #b87400;font-size:13px"><b>Data gaps:</b><br>' +
@@ -1174,6 +1206,8 @@ def outlook_lines(st: dict, fc: dict, obs, snap: dict, now, hourly: Optional[lis
                 why = str(e) if isinstance(e, SourceError) else type(e).__name__
                 log(f"outlook: no hourly forecast ({why})")
 
+        if basis:
+            log(f"outlook basis: {basis}")
         return outlook.build_lines(now=now, cfg=cfg, wind=wind, pressure=pressure,
                                    pressure_station=pressure_station, forecast_lines=forecast_lines,
                                    basis=basis, is_offshore=SITE.is_offshore)
@@ -1219,6 +1253,7 @@ def gather(st: dict, now) -> tuple:
            "source": fc["source"], "agreement_line": agreement_line(fc["agreement"]),
            "nws_names": nws["names"], "gaps": gaps, "lightning_line": lightning_line,
            "station_lines": reading_lines(readings, skipped),
+           "dock_short": dock_short(obs, fc["primary"]), "stations_short": stations_short(readings),
            "fleet_rows": [staff_row(f["label"], f["level"], f["reason"]) for f in snap["fleet"]]}
     ctx["outlook_lines"] = outlook_lines(st, fc, obs, snap, now, hourly=hourly)
     # Extra detail for the status card (status.json / the STATUS_JSON log line).
@@ -1230,6 +1265,8 @@ def gather(st: dict, now) -> tuple:
                       for a in SITE.activities}
     log(f"Primary model: {fc['source']} | {ctx['agreement_line']}")
     log(ctx["obs_line"])
+    for line in ctx["station_lines"]:          # per-station detail lives in the log, not the email
+        log(line.strip())
     if lightning_line:
         log(lightning_line)
     if lightning_active(lightning, SITE):
@@ -1329,8 +1366,7 @@ def manager_headsup(act, ctx, ts, graphic, st, now_epoch) -> None:
             return
         label, tag = act["label"], SITE.short_name
         subject = f"🔔 {tag} manager heads-up — {label} nearing HALT"
-        lead = (f"Manager heads-up, not sent to staff. {label} at {SITE.area_name}: the wind is nearing "
-                f"the HALT line as of {ts}. The call is still GO and staff have been told nothing.")
+        lead = f"Manager only. {label}: wind nearing the HALT line at {ts}. Still GO; staff not told."
         reasons = list(act["headline_reasons"]) + [halt_lines(act["id"])]
         text, html = build_message(lead, reasons, ctx, graphic is not None, reasons_title="Where it stands")
         if send_manager(subject, text, html, graphic) is True:
@@ -1427,6 +1463,8 @@ def run() -> dict:
 
 def notify(action, act, was, level, ctx, ts, graphic):
     label = act["label"]
+    # measured reasons first: what the dock reads outranks what the forecast expects
+    act = dict(act, headline_reasons=sorted(act["headline_reasons"], key=lambda r: " — MEASURED" not in r))
     tag = SITE.short_name
     if action == "ease":
         subject = f"🟡 {tag} CAUTION — {label} (eased from HALT)"
@@ -1443,7 +1481,7 @@ def notify(action, act, was, level, ctx, ts, graphic):
             lead = (f"Use caution for {label} at {SITE.area_name} as of {ts} — conditions are "
                     f"approaching limits.")
         reasons = act["headline_reasons"]
-        sms = (f"{subject}. {'; '.join(reasons[:3])}. ({ts}) {ctx['cond_line']}"
+        sms = (f"{subject}. {'; '.join(short_reason(r) for r in reasons[:3])}. ({ts}) {ctx['cond_line']}"
                + (" [DATA GAPS]" if ctx["gaps"] else ""))
     else:
         subject = f"✅ {tag} CLEAR — {label}"
@@ -1477,9 +1515,9 @@ def conditions_report() -> int:
     fc, obs, nws, cond, lightning, snap, gaps, ctx, graphic = gather(st, now)
     reasons = []
     for act in snap["activities"]:
-        why = "; ".join(act["headline_reasons"][:3]) or "within limits"
+        why = "; ".join(short_reason(r) for r in act["headline_reasons"][:3]) or "within limits"
         stored = st["activities"][act["id"]]["level"]
-        line = f"{act['label']}: {staff_word(act['level'], stored)} — {why}"
+        line = f"{act['label']}: {staff_word(act['level'], stored)} ({why})"
         if not TWO_STATE and stored != act["level"]:
             line += f" (last alert sent to staff: {LEVEL_WORD[stored]})"
         reasons.append(line)
