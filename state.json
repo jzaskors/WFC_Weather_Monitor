@@ -26,7 +26,7 @@
   "headsup_on": true,
   "activities": {
     "paddle": {
-      "level": "CAUTION",
+      "level": "STOP",
       "below_runs": 0,
       "below_peak": "GO"
     },
