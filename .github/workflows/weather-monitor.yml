@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      # pillow renders the compass / fleet graphic embedded in alert emails
+      # pillow renders the compass / fleet graphic shown in alert emails
       - run: pip install -r requirements.txt
       - name: Check conditions and alert
         env:
@@ -44,6 +44,8 @@ jobs:
           TEMPEST_TOKEN:   ${{ secrets.TEMPEST_TOKEN }}
           TEMPEST_API_KEY: ${{ secrets.TEMPEST_API_KEY }}
           WU_API_KEY:      ${{ secrets.WU_API_KEY }}
+          # Lets the email picture be saved to the email-images branch so the email can link to it
+          GITHUB_TOKEN:    ${{ github.token }}
         run: python monitor.py
       # Storm briefing: looks 3 days ahead, twice a day, and emails only when the
       # models agree on strong wind. Its own step so it can never block an alert.
@@ -62,6 +64,8 @@ jobs:
           TEMPEST_TOKEN:   ${{ secrets.TEMPEST_TOKEN }}
           EMAIL_FROM_NAME: ${{ secrets.EMAIL_FROM_NAME }}
           EMAIL_REPLY_TO:  ${{ secrets.EMAIL_REPLY_TO }}
+          # Lets the email picture be saved to the email-images branch so the email can link to it
+          GITHUB_TOKEN:    ${{ github.token }}
         run: |
           if python briefing.py --due; then
             pip install -q matplotlib

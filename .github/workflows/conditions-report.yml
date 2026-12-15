@@ -9,6 +9,8 @@ on:
         description: "Send to (leave blank for the normal alert list)"
         required: false
         default: ""
+permissions:
+  contents: write   # to save the email picture where the email can link to it
 jobs:
   report:
     runs-on: ubuntu-latest
@@ -32,4 +34,6 @@ jobs:
           EMAIL_REPLY_TO:  ${{ secrets.EMAIL_REPLY_TO }}
           TEMPEST_TOKEN:   ${{ secrets.TEMPEST_TOKEN }}
           WU_API_KEY:      ${{ secrets.WU_API_KEY }}
+          # Lets the email picture be saved to the email-images branch so the email can link to it
+          GITHUB_TOKEN:    ${{ github.token }}
         run: python monitor.py --report

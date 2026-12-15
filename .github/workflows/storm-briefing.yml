@@ -24,6 +24,8 @@ on:
         description: "Backtest the past year instead of sending a preview"
         type: boolean
         default: false
+permissions:
+  contents: write   # to save the email picture where the email can link to it
 jobs:
   preview:
     runs-on: ubuntu-latest
@@ -47,6 +49,8 @@ jobs:
           TEMPEST_TOKEN:   ${{ secrets.TEMPEST_TOKEN }}
           EMAIL_FROM_NAME: ${{ secrets.EMAIL_FROM_NAME }}
           EMAIL_REPLY_TO:  ${{ secrets.EMAIL_REPLY_TO }}
+          # Lets the email picture be saved to the email-images branch so the email can link to it
+          GITHUB_TOKEN:    ${{ github.token }}
         run: |
           if [ "${{ inputs.backtest }}" = "true" ]; then
             python briefing.py --backtest

@@ -60,7 +60,6 @@ import sys
 import time
 import traceback
 from datetime import datetime, timedelta, timezone
-from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr, parseaddr
@@ -772,7 +771,51 @@ def send_sms(body):
 
 
 DEFAULT_FROM_NAME = "WFC Weather Monitor Alert System"
-IMAGE_CID = "conditions@wfcweather.com"      # Content-ID of the picture inside an email
+EMAIL_IMAGE_BRANCH = "email-images"          # branch that holds the pictures emails link to
+IMG_TAG = re.compile(r'<img src="cid:conditions"[^>]*>')
+
+
+def host_image(png: bytes) -> Optional[str]:
+    """Put an email's picture online and return its web address, or None.
+
+    The mail relay (Brevo) drops pictures that travel inside an email, so an
+    inline picture shows as an empty box. The picture is saved to the
+    EMAIL_IMAGE_BRANCH branch of this repository instead and the email links
+    to it. Needs GITHUB_TOKEN (contents: write) in the step's environment.
+    Never raises: with no address the email simply goes without a picture."""
+    token = os.environ.get("GITHUB_TOKEN")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not (png and token and repo):
+        log("Email picture not hosted: no GITHUB_TOKEN in this step.")
+        return None
+    try:
+        import base64
+        import secrets
+        now = datetime.now(timezone.utc)
+        path = f"{now:%Y/%m}/{now:%d-%H%M%S}-{secrets.token_hex(4)}.png"
+        r = requests.put(
+            f"https://api.github.com/repos/{repo}/contents/{path}",
+            headers={"Authorization": f"Bearer {token}",
+                     "Accept": "application/vnd.github+json"},
+            json={"message": "email picture [skip ci]", "branch": EMAIL_IMAGE_BRANCH,
+                  "content": base64.b64encode(png).decode("ascii")},
+            timeout=20)
+        if r.status_code not in (200, 201):
+            log(f"Email picture not hosted: GitHub answered {r.status_code}.")
+            return None
+        log(f"Email picture hosted: {path}")
+        return f"https://raw.githubusercontent.com/{repo}/{EMAIL_IMAGE_BRANCH}/{path}"
+    except Exception as e:
+        log(f"Email picture not hosted: {type(e).__name__}.")
+        return None
+
+
+def place_image(html_body: str, url: Optional[str]) -> str:
+    """Point the email's picture at its web address, or take the picture out
+    when there is none, so nobody sees an empty box."""
+    if url:
+        return html_body.replace('"cid:conditions"', f'"{url}"')
+    return IMG_TAG.sub("", html_body)
 
 
 def send_email(subject, text_body, html_body=None, image_png=None):
@@ -796,22 +839,10 @@ def send_email(subject, text_body, html_body=None, image_png=None):
         return None
 
     if html_body:
-        # The picture travels inside the email and the HTML points at it by its
-        # Content-ID. The id must look like an address (RFC 2392): Outlook shows
-        # a broken-picture box for a bare word such as "conditions", which is
-        # what the builders write, so it is given its full form here.
-        html_body = html_body.replace('"cid:conditions"', f'"cid:{IMAGE_CID}"')
-        msg = MIMEMultipart("related", type="multipart/alternative")
-        alt = MIMEMultipart("alternative")
-        alt.attach(MIMEText(text_body, "plain", "utf-8"))
-        alt.attach(MIMEText(html_body, "html", "utf-8"))
-        msg.attach(alt)
-        if image_png:
-            img = MIMEImage(image_png, _subtype="png", name="conditions.png")
-            img.add_header("Content-ID", f"<{IMAGE_CID}>")
-            img.add_header("X-Attachment-Id", IMAGE_CID)
-            img.add_header("Content-Disposition", "inline", filename="conditions.png")
-            msg.attach(img)
+        html_body = place_image(html_body, host_image(image_png) if image_png else None)
+        msg = MIMEMultipart("alternative")
+        msg.attach(MIMEText(text_body, "plain", "utf-8"))
+        msg.attach(MIMEText(html_body, "html", "utf-8"))
     else:
         msg = MIMEText(text_body, "plain", "utf-8")
     msg["Subject"], msg["To"] = subject, ", ".join(to)
