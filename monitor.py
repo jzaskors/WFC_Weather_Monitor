@@ -299,6 +299,26 @@ def fetch_marine() -> dict:
 
 
 # --- NWS alerts ----------------------------------------------------------------
+def alert_names(features, ignore=None) -> set:
+    """Event names from NWS alert features. Leaves out NWS tests and exercises
+    (status other than Actual, the same rule the storm briefing uses) and any
+    alert whose name contains a word on nws_routing.ignore in the site file:
+    those are never shown anywhere and never count toward a call."""
+    if ignore is None:
+        ignore = (RAW_SITE.get("nws_routing") or {}).get("ignore") or []
+    ignore = [str(w).lower() for w in ignore if str(w).strip()]
+    out = set()
+    for feat in features or []:
+        p = (feat or {}).get("properties") or {}
+        ev = p.get("event")
+        if not ev or str(p.get("status") or "Actual") != "Actual":
+            continue
+        if any(w in ev.lower() for w in ignore):
+            continue
+        out.add(ev)
+    return out
+
+
 def fetch_nws() -> dict:
     """Active NWS alerts for the site's point AND its marine zone(s).
 
@@ -315,10 +335,7 @@ def fetch_nws() -> dict:
         try:
             data = http_json("https://api.weather.gov/alerts/active", params=params,
                              headers={"Accept": "application/geo+json"})
-            for feat in data.get("features", []):
-                ev = (feat.get("properties") or {}).get("event")
-                if ev:
-                    names.add(ev)
+            names.update(alert_names(data.get("features", [])))
         except SourceError as e:
             failed.append(label)
             log(f"NWS {label} query failed: {e}")

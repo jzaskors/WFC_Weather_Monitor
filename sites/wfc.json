@@ -44,7 +44,9 @@
   "nws_routing": {
     "note": "Only these NWS alerts close activities on their own (Jonathan, Dec 12 2026): they warn of squalls, lightning or waterspouts arriving within the hour. Gale, storm, tropical and hurricane alerts and every watch are shown as a warning on the website and do not close anything; measured wind decides. Matching is by these words appearing in the alert's name.",
     "stop": ["Special Marine Warning", "Severe Thunderstorm Warning", "Tornado Warning"],
-    "caution": []
+    "caution": [],
+    "ignore_note": "Alerts whose name contains one of these words are left out completely: not on the website, not in any email, never part of a call (Jonathan, Dec 15 2026: no tsunami alerts).",
+    "ignore": ["Tsunami"]
   },
 
   "forecast_rule": {
