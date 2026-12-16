@@ -26,13 +26,13 @@
   "headsup_on": true,
   "activities": {
     "paddle": {
-      "level": "STOP",
-      "below_runs": 2,
+      "level": "GO",
+      "below_runs": 0,
       "below_peak": "GO"
     },
     "sail": {
-      "level": "STOP",
-      "below_runs": 2,
+      "level": "GO",
+      "below_runs": 0,
       "below_peak": "GO"
     }
   },
