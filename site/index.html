@@ -5,46 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>West Harbor Weather</title>
 <meta name="description" content="Live wind, whether Kayak and SUP rentals and sailing are open or closed for weather, and the forecast for The WaterFront Center, West Harbor, Oyster Bay.">
-<meta name="theme-color" content="#004680">
+<meta name="theme-color" content="#071d49">
+<link rel="canonical" href="https://wfcweather.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="West Harbor Weather">
+<meta property="og:title" content="West Harbor Weather · The WaterFront Center">
+<meta property="og:description" content="Live wind, weather status and the forecast for West Harbor, Oyster Bay.">
+<meta property="og:url" content="https://wfcweather.com/">
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
 <style>
 /* West Harbor Weather. Advisory only: this page never makes or changes a call.
    Public wording: the monitor's CLEAR shows as OPEN and its HALT as CLOSED (see PUB in the script). */
-:root{--sea:#004680;--navy:#071d49;--ink:#0b1f2a;--mute:#4a5d68;--line:#d9e6ec;--pale:#f3f8fa;--bg:#edf3f6;--halt:#c62828;--clear:#1b7f3b;--mag:#b0136f;--gust:#1565a0;--wind:#5aa7d6}
-*{box-sizing:border-box;min-width:0}
-html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column}
-h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
-h1{font-size:38px;font-weight:700}
-h2{font-size:22px;font-weight:700}
-h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px}
-a{color:#0b5f86}
-.n{font-variant-numeric:tabular-nums;white-space:nowrap}
-.m{color:var(--mute);font-size:13px}
-.wrap{width:100%;max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
-header{position:relative;color:#fff;border-bottom:3px solid #c10016;padding:calc(12px + env(safe-area-inset-top)) 0 0;
-  background:radial-gradient(120% 140% at 88% -10%,rgba(90,167,214,.38) 0,rgba(90,167,214,0) 55%),linear-gradient(135deg,#071d49 0%,#004680 58%,#0b5c9c 100%)}
-header .wrap{position:relative;z-index:2}
-header .row{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap}
-.brand{display:block;flex:none}
-.brand img{display:block;height:46px;width:auto}
-header nav{display:flex;gap:8px;flex:none}
-header nav a{color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:11px 20px;border-radius:999px;white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
-header nav a.on{background:#fff;color:#004680;box-shadow:none}
-header nav a:not(.on):hover{background:rgba(255,255,255,.18)}
-.hero{padding:22px 0 18px;display:flex;flex-direction:column;gap:18px}
-.hero .eye{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#a9d3ee;display:flex;align-items:center;gap:10px}
-.hero .eye::before{content:"";width:26px;height:3px;border-radius:2px;background:#e3162b}
-.hero h1{font-size:44px;letter-spacing:.005em;margin-top:8px;text-shadow:0 2px 12px rgba(4,18,48,.35)}
-header .upd{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;margin-top:14px;padding:6px 13px 6px 11px;border-radius:999px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
-.dot{width:8px;height:8px;border-radius:50%;background:#7ee2a0;flex:none}
-.dot.stale{background:#ffb74d}
-main{flex:1}
 #app{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 0 20px}
-section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-bottom:12px}
 .sh a{font-size:13px;font-weight:600;text-decoration:none}
 
@@ -101,7 +77,6 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
 .st .ag{font-size:12px;text-align:right}
 .bar{height:6px;background:#dbe8ee;border-radius:3px;overflow:hidden;align-self:center}.bar i{display:block;height:6px;background:var(--sea);border-radius:3px}
 .st.wfc .bar i{background:var(--mag)}
-.st.down .nm,.st.down .vl{color:var(--mute)}
 ul.plain{margin:0;padding-left:18px}
 ul.plain li+li{margin-top:4px}
 @container (min-width:560px){
@@ -167,21 +142,13 @@ table.lim th:first-child,table.lim td:first-child{padding-left:0}
 table.lim th:last-child,table.lim td:last-child{padding-right:0}
 table.lim td:first-child{font-weight:600}
 table.lim th{vertical-align:bottom}
-.prog{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;text-decoration:none;color:var(--ink)}
+.prog{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;text-decoration:none;color:var(--ink);transition:background-color .15s,border-color .15s}
 .prog+.prog{margin-top:8px}
 .prog b{font-size:15px}
 .prog .chev{font-size:22px;line-height:1;color:#0b5f86}
 a.prog:hover{background:var(--pale);border-color:#bcd3dd}
 .prog.soon{color:var(--mute);background:var(--pale);border-color:transparent}
 
-footer{background:var(--navy);color:#dcebf2;padding:22px 0 calc(24px + env(safe-area-inset-bottom));font-size:13px}
-footer .fg{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-footer b{display:block;color:#fff;font-size:14px;margin-bottom:4px}
-footer p{margin:0}
-footer a{color:#fff}
-.marks{display:flex;justify-content:space-between;align-items:center;gap:16px 24px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.18)}
-.marks .lg{height:40px;width:auto}
-.marks .bd{height:64px;width:auto}
 .err{padding:24px 18px}
 .sk{height:150px;border-color:transparent;background:linear-gradient(100deg,#fff 30%,#f3f8fa 50%,#fff 70%);background-size:300% 100%;animation:sk 1.4s linear infinite}
 @keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
@@ -196,17 +163,11 @@ footer a{color:#fff}
   section{border-radius:0;border-width:0 0 1px}
 }
 @media(min-width:600px){
-  .brand img{height:58px}
-  .hero{padding:30px 0 20px;flex-direction:row;justify-content:space-between;align-items:flex-end;gap:24px}
-  header nav a{font-size:18px;padding:14px 28px}
-  .hero h1{font-size:60px}
-  section{box-shadow:0 1px 2px rgba(7,29,73,.04),0 6px 18px rgba(7,29,73,.04)}
   .dial{width:216px;height:216px}
   .stat .v{font-size:48px}
   .windrow{gap:14px}
   .days{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fig{height:300px}
-  footer .fg{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
 }
 @media(min-width:900px){
   #app{grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;padding:20px 0 28px}
@@ -215,7 +176,6 @@ footer a{color:#fff}
   #app>.s-lines{grid-column:1/span 5;grid-row:2}
   #app>.s-now{grid-column:6/span 7;grid-row:1/span 2}
   #app.nostat>.s-calls,#app.nostat>.s-lines{grid-column:1/-1;grid-row:auto}
-  section{padding:20px 22px 22px}
   .sh{margin-bottom:14px}
   .call{padding:16px 18px 16px}
   .dial{width:236px;height:236px}
@@ -224,6 +184,9 @@ footer a{color:#fff}
   .bottom>:only-child{grid-column:1/-1}
 }
 @media(min-width:1100px){
+  .dial{width:268px;height:268px}
+  .windrow{max-width:640px}
+  .stat .v{font-size:56px}
   #app>.s-hours{grid-column:1/span 8}
   #app>.s-st{grid-column:9/span 4}
   #app.nofc>.s-st,#app.nostat>.s-hours{grid-column:1/-1}
@@ -240,7 +203,7 @@ footer a{color:#fff}
 <div>
 <div class="eye">Oyster Bay, New York</div>
 <h1>West Harbor Weather</h1>
-<div class="upd"><span class="dot" id="dot"></span><span id="upd">Loading the latest reading…</span></div>
+<div class="acts"><div class="upd"><span class="dot" id="dot"></span><span id="upd">Loading the latest reading…</span></div></div>
 </div>
 <nav aria-label="Pages"><a class="on" href="./" aria-current="page">Live conditions</a><a href="programs/">Programs</a></nav>
 </div>
@@ -249,11 +212,16 @@ footer a{color:#fff}
 <main><div class="wrap"><div id="app"><section class="sk"></section><section class="sk"></section><section class="sk"></section></div></div></main>
 <footer>
 <div class="wrap fg">
-<div><b>West Harbor Weather</b><p>Weather guidance only. Conditions on the water change quickly, and the dock staff make the final call.</p></div>
-<div><b>Where the numbers come from</b><p>The WFC race dock weather station, Sagamore Yacht Club, the NOAA station at Kings Point, National Weather Service alerts, and forecast models through Open-Meteo.</p></div>
-<div><b>The WaterFront Center</b><p>1 West End Avenue, Oyster Bay, NY 11771<br>West Harbor, Oyster Bay</p></div>
+<div><h2>West Harbor Weather</h2><p>Live wind, forecasts and weather status for West Harbor, Oyster Bay, from The WaterFront Center.</p></div>
+<div><h2>Data sources</h2><p>The WFC race dock weather station, Sagamore Yacht Club, the NOAA station at Kings Point, National Weather Service alerts, and forecast models through Open-Meteo.</p></div>
+<div><h2>The WaterFront Center</h2><p>1 West End Avenue<br>Oyster Bay, NY 11771<br><a href="https://www.thewaterfrontcenter.org/">thewaterfrontcenter.org</a></p></div>
 </div>
-<div class="wrap marks"><img src="assets/wfc-logo-white.png" alt="The WaterFront Center" width="708" height="200" class="lg"><img src="assets/us-sailing-badges.png" alt="US Sailing Community Sailing Center, Accredited School and Accredited Keelboat School" width="652" height="200" class="bd"></div>
+<div class="wrap"><div class="legal" role="note" aria-label="Disclaimer">
+<p><b>Disclaimer.</b> This site is for general information only. Its weather readings, forecasts and open or closed status are automated and may be delayed, incomplete or wrong. They are provided &ldquo;as is&rdquo;, with no warranty of any kind, and are not a substitute for official National Weather Service forecasts and warnings or for your own judgment of the conditions. Conditions on the water can change quickly and without notice.</p>
+<p>Anyone who goes on the water does so at their own risk and is responsible for their own safety and for the safety of their vessel, crew and passengers. The WaterFront Center staff make every final decision about its programs and rentals and may delay, cancel or end any activity at any time, whatever this site shows. To the fullest extent permitted by law, The WaterFront Center accepts no liability for any loss, injury or damage arising from the use of, or reliance on, this site.</p>
+</div></div>
+<div class="wrap"><div class="marks"><img src="assets/wfc-logo-white.png" alt="The WaterFront Center" width="708" height="200" class="lg"><img src="assets/us-sailing-badges.png" alt="US Sailing Community Sailing Center, Accredited School and Accredited Keelboat School" width="652" height="200" class="bd"></div>
+<p class="copy">&copy; <span data-year>2026</span> The WaterFront Center. All rights reserved.</p></div>
 </footer>
 <script>
 {
@@ -421,13 +389,15 @@ function stPart(s) {
   if (!s || !s.stations) return '';
   const ok = s.stations.filter(x => x.ok);
   const tot = ok.reduce((a, x) => a + (x.weight || 0), 0) || 1;
-  const rows = s.stations.map(x => `<div class="st${/WFC/.test(x.label) ? ' wfc' : ''}${x.ok ? '' : ' down'}"><span class="nm">${esc(x.label)}</span>
-<span class="vl n">${x.ok ? `${R(x.wind_kn)} / ${R(x.gust_kn)} kn${x.dir_compass && x.dir_compass !== '—' ? ' ' + esc(x.dir_compass) : ''}` : 'offline'}</span>
-<div class="bar"><i style="width:${x.ok ? Math.round(x.weight / tot * 100) : 0}%"></i></div>
-<span class="ag n m">${x.ok ? R(x.age_min) + ' min old' : 'no data'}</span></div>`).join('');
+  const rows = ok.map(x => `<div class="st${/WFC/.test(x.label) ? ' wfc' : ''}"><span class="nm">${esc(x.label)}</span>
+<span class="vl n">${R(x.wind_kn)}${x.gust_kn == null ? '' : ' / ' + R(x.gust_kn)} kn${x.dir_compass && x.dir_compass !== '—' ? ' ' + esc(x.dir_compass) : ''}</span>
+<div class="bar"><i style="width:${Math.round(x.weight / tot * 100)}%"></i></div>
+<span class="ag n m">${R(x.age_min)} min ago</span></div>`).join('');
+  const down = s.stations.filter(x => !x.ok).map(x => esc(x.label));
   const trend = s.outlook.filter(l => /^(Wind|Pressure):/.test(l)).map(l => { const k = l.indexOf(':'); return `<div><b>${esc(l.slice(0, k))}</b> ${esc(l.slice(k + 1).trim())}</div>`; }).join('');
-  return `<section class="s-st"><div class="sh"><h2>Stations</h2><span class="m">wind / gusts · bar = weight in the blend</span></div>
-${trend ? `<div class="trends">${trend}</div>` : ''}<div class="stlist">${rows}</div></section>`;
+  return `<section class="s-st"><div class="sh"><h2>Stations</h2><span class="m">wind / gusts, knots</span></div>
+${trend ? `<div class="trends">${trend}</div>` : ''}<div class="stlist">${rows}</div>
+<p class="m foot">The bar shows how much each station counts toward the dock reading.${down.length ? ` Not reporting now: ${down.join(', ')}.` : ''}</p></section>`;
 }
 
 // ---- Next 12 hours: gust line over a sustained-wind area, each activity's limit drawn across ----
@@ -627,7 +597,7 @@ ${sp ? `${sp}<div class="sparkx"><span>${hr(day[0][0])}</span><span>${hr(new Dat
   if (!cards) return '';
   const failed = f.models_failed && f.models_failed.length ? ` ${f.models_failed.map(esc).join(', ')} did not answer.` : '';
   return `<section class="s-days"><div class="sh"><h2>3-day outlook</h2><span class="m">open hours, ${hm(open + ':00')} to ${hm(close + ':00')}</span></div><div class="days">${cards}</div>
-<p class="m foot">Small charts show gusts over sustained wind; the dashed line is the Kayak and SUP limit (gusts ${R(pg)} kn). Middle of ${f.models.length} models (${f.models.map(esc).join(', ')}).${failed} Models often run light on sustained wind at the dock. Waves are estimated from wind and fetch.</p></section>`;
+<p class="m foot">Charts show gusts over sustained wind, with the Kayak and SUP limit (gusts ${R(pg)} kn) dashed. Middle of ${f.models.length} forecast models.${failed} Waves are estimated from wind.</p></section>`;
 }
 
 function briefPart(b, site) {
@@ -698,6 +668,7 @@ async function load() {
     console.log('load failed', e);
   }
 }
+document.querySelectorAll('[data-year]').forEach(e => { e.textContent = new Date().getFullYear(); });
 load();
 setInterval(load, 120000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

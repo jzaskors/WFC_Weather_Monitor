@@ -1,0 +1,70 @@
+/* West Harbor Weather: what every page shares (colours, type, banner, cards, footer).
+   Advisory only: nothing on this site makes or changes a call. */
+:root{--sea:#004680;--navy:#071d49;--red:#c10016;--ink:#0b1f2a;--mute:#4a5d68;--line:#d9e6ec;--pale:#f3f8fa;--bg:#edf3f6;--halt:#c62828;--clear:#1b7f3b;--mag:#b0136f;--gust:#1565a0;--wind:#5aa7d6;--link:#0b5f86}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--navy);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
+h1{font-size:38px;font-weight:700}
+h2{font-size:22px;font-weight:700;color:var(--navy);letter-spacing:.005em}
+a{color:var(--link)}
+a:focus-visible,summary:focus-visible{outline:2px solid #5aa7d6;outline-offset:3px;border-radius:6px}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.m{color:var(--mute);font-size:13px}
+.wrap{width:100%;max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+main{flex:1}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px}
+
+/* banner */
+header{position:relative;color:#fff;border-bottom:3px solid var(--red);padding:calc(12px + env(safe-area-inset-top)) 0 0;
+  background:radial-gradient(120% 140% at 88% -10%,rgba(90,167,214,.38) 0,rgba(90,167,214,0) 55%),linear-gradient(135deg,#071d49 0%,#004680 58%,#0b5c9c 100%)}
+header .row{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.brand{display:block;flex:none;border-radius:6px}
+.brand img{display:block;height:46px;width:auto}
+header nav{display:flex;gap:8px;flex:none}
+header nav a{color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:11px 20px;border-radius:999px;white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);transition:background-color .15s}
+header nav a.on{background:#fff;color:var(--sea);box-shadow:none}
+header nav a:not(.on):hover{background:rgba(255,255,255,.18)}
+header a:focus-visible{outline-color:#fff}
+.hero{padding:22px 0 18px;display:flex;flex-direction:column;gap:18px}
+.hero .eye{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#a9d3ee;display:flex;align-items:center;gap:10px;text-decoration:none}
+.hero .eye::before{content:"";width:26px;height:3px;border-radius:2px;background:#e3162b;flex:none}
+.hero a.eye:hover{color:#fff}
+.hero h1{font-size:44px;letter-spacing:.005em;margin-top:8px;text-shadow:0 2px 12px rgba(4,18,48,.35)}
+.hero .when{font-size:17px;font-weight:600;margin-top:6px}
+.hero .acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:14px}
+header .upd{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;padding:6px 13px 6px 11px;border-radius:999px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.dot{width:8px;height:8px;border-radius:50%;background:#7ee2a0;flex:none}
+.dot.stale{background:#ffb74d}
+.cta{display:inline-flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-weight:600;font-size:15px;text-decoration:none;padding:10px 18px;border-radius:999px;box-shadow:0 2px 8px rgba(4,18,48,.35);transition:background-color .15s}
+.cta:hover{background:#a80013}
+.cta span{font-size:18px;line-height:1}
+
+/* footer */
+footer{background:var(--navy);color:#c9dbe6;padding:28px 0 calc(22px + env(safe-area-inset-bottom));font-size:13px;line-height:1.55}
+footer .fg{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+footer h2{font:600 12px/1.3 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;margin:0 0 6px}
+footer p{margin:0}
+footer a{color:#fff;text-underline-offset:2px}
+footer a:focus-visible{outline-color:#fff}
+.legal{margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.16);font-size:12px;line-height:1.6;color:#a9bfce}
+.legal p+p{margin-top:8px}
+.marks{display:flex;justify-content:space-between;align-items:center;gap:16px 24px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.16)}
+.marks .lg{height:40px;width:auto}
+.marks .bd{height:64px;width:auto}
+.copy{margin-top:16px;font-size:12px;color:#8fa8ba}
+
+@media(min-width:600px){
+  .brand img{height:58px}
+  .hero{padding:30px 0 20px;flex-direction:row;justify-content:space-between;align-items:flex-end;gap:24px}
+  header nav a{font-size:18px;padding:14px 28px}
+  .hero h1{font-size:60px}
+  .hero .when{font-size:19px}
+  section{box-shadow:0 1px 2px rgba(7,29,73,.04),0 6px 18px rgba(7,29,73,.04)}
+  footer{padding-top:34px}
+  footer .fg{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+}
+@media(min-width:900px){
+  section{padding:20px 22px 22px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

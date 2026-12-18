@@ -8,6 +8,8 @@ const app = document.getElementById('app');
 const TZ = 'America/New_York';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const R = v => v == null || isNaN(v) ? '–' : Math.round(v);
+// "4–7", or just "4" when both ends round to the same number
+const range = (a, b) => R(a) === R(b) ? `${R(b)}` : `${R(a)}–${R(b)}`;
 const COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const cmp = d => d == null ? '–' : COMPASS[Math.round(((d % 360 + 360) % 360) / 22.5) % 16];
 const fmt = (d, o) => new Intl.DateTimeFormat('en-US', Object.assign({timeZone: TZ}, o)).format(d);
@@ -79,7 +81,7 @@ function tilesPart(s, S, d, lim) {
   const tile = (k, v, unit, sub, cls = '') => `<div class="tile ${cls}"><div class="k">${k}</div><div class="v n">${v}<small>${unit}</small></div><div class="s n">${sub}</div></div>`;
   const wet = s.snow > 0 ? `${s.snow.toFixed(1)}" snow` : s.precip >= 0.01 ? `${s.precip.toFixed(2)}" rain` : 'dry';
   return `<section><div class="tiles">
-${tile('Wind ' + arrow(s.dir, 16), `${R(s.wmin)}–${R(s.wmax)}`, ' kn', `from ${cmp(s.dir)}`)}
+${tile('Wind ' + arrow(s.dir, 16), range(s.wmin, s.wmax), ' kn', `from ${cmp(s.dir)}`)}
 ${tile('Gusts', R(s.gmax), ' kn', s.gat ? 'peak ' + hr(s.gat) : '', s.gmax >= lim.gust ? 'hot' : '')}
 ${tile('Harbor waves', s.wave == null ? '–' : s.wave.toFixed(1), ' ft', 'max')}
 ${tile('Air', R(s.tmax), '°F', `low ${R(s.tmin)}°`)}
@@ -120,7 +122,7 @@ function windChart(S, lim) {
 ${grid.join('')}
 ${bandPath ? `<path d="${bandPath}" fill="#d6e8f0" opacity=".9"/>` : ''}
 ${showLine ? `<line x1="${L}" x2="${W - Rr}" y1="${y(lim.gust)}" y2="${y(lim.gust)}" stroke="#c62828" stroke-width="1.5" stroke-dasharray="5 4"/>
-<text x="${W - Rr}" y="${y(lim.gust) - 5}" text-anchor="end" font-size="11" font-weight="600" fill="#c62828">sail HALT gust ${lim.gust}</text>` : ''}
+<text x="${W - Rr}" y="${y(lim.gust) - 5}" text-anchor="end" font-size="11" font-weight="600" fill="#c62828">${esc(lim.label.split(' ')[0])} limit: gusts ${lim.gust} kn</text>` : ''}
 <path d="${line('gust')}" fill="none" stroke="#7fb6cf" stroke-width="2" stroke-dasharray="1 0"/>
 <path d="${line('wind')}" fill="none" stroke="#004680" stroke-width="2.5"/>
 ${dots}
@@ -190,7 +192,7 @@ function programPage(d) {
     const T = sessionRows(f, x);
     if (!T) return `<div class="card soon" style="pointer-events:none;opacity:.6"><b>${esc(dayName(new Date(x.start)))}</b> <span class="m">forecast opens ${esc(dayName(new Date(new Date(x.start).getTime() - 72 * 3600e3)))}</span></div>`;
     const t = summary(T);
-    return `<div class="card"><div class="hd"><b>${esc(dayName(new Date(x.start)))}</b><span class="m">${hm(prog.start)}–${hm(prog.end)}</span></div><div class="mini n"><span>${arrow(t.dir, 16)} <b>${R(t.wmin)}–${R(t.wmax)}</b> kn</span><span>gusts <b class="${t.gmax >= lim.gust ? 'hot' : ''}">${R(t.gmax)}</b></span><span><b>${R(t.tmax)}°</b> air</span></div></div>`;
+    return `<div class="card"><div class="hd"><b>${esc(dayName(new Date(x.start)))}</b><span class="m">${hm(prog.start)}–${hm(prog.end)}</span></div><div class="mini n"><span>${arrow(t.dir, 16)} <b>${range(t.wmin, t.wmax)}</b> kn</span><span>gusts <b class="${t.gmax >= lim.gust ? 'hot' : ''}">${R(t.gmax)}</b></span><span><b>${R(t.tmax)}°</b> air</span></div></div>`;
   }).join('');
   app.innerHTML = tilesPart(s, S, d, lim)
     + `<section><h2>Wind, knots</h2>${windChart(S, lim)}<div class="readout"></div>
@@ -212,7 +214,7 @@ function listPage(d) {
     const t = T && summary(T);
     const when = nxt ? `${dayName(new Date(nxt.start))} · ${hm(p.start)}–${hm(p.end)}` : 'No session this week';
     return `<a class="card" href="${esc(p.id)}/"><div class="hd"><b style="font-size:18px">${esc(p.name)}</b><span class="m">${esc(when)}</span></div>
-${t ? `<div class="mini n"><span>${arrow(t.dir, 16)} <b>${R(t.wmin)}–${R(t.wmax)}</b> kn</span><span>gusts <b class="${t.gmax >= lim.gust ? 'hot' : ''}">${R(t.gmax)}</b></span><span><b>${R(t.tmax)}°</b> air</span><span><b>${R(t.chill)}°</b> chill</span></div>` : `<div class="m" style="margin-top:6px">${nxt ? 'Forecast opens ' + esc(dayName(new Date(new Date(nxt.start).getTime() - 72 * 3600e3))) : ''}</div>`}</a>`;
+${t ? `<div class="mini n"><span>${arrow(t.dir, 16)} <b>${range(t.wmin, t.wmax)}</b> kn</span><span>gusts <b class="${t.gmax >= lim.gust ? 'hot' : ''}">${R(t.gmax)}</b></span><span><b>${R(t.tmax)}°</b> air</span><span><b>${R(t.chill)}°</b> chill</span></div>` : `<div class="m" style="margin-top:6px">${nxt ? 'Forecast opens ' + esc(dayName(new Date(new Date(nxt.start).getTime() - 72 * 3600e3))) : ''}</div>`}</a>`;
   }).join('');
   app.innerHTML = `<section><div class="cards">${cards}</div></section>`;
 }
@@ -234,6 +236,7 @@ async function load() {
     console.log('load failed', e);
   }
 }
+document.querySelectorAll('[data-year]').forEach(e => { e.textContent = new Date().getFullYear(); });
 load();
 setInterval(load, 300000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

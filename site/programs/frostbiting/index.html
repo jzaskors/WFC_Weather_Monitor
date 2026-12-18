@@ -5,28 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frostbiting forecast · West Harbor Weather</title>
 <meta name="description" content="Forecast for the next WFC frostbiting session.">
-<meta name="theme-color" content="#004680">
+<meta name="theme-color" content="#071d49">
 <link rel="icon" href="../../assets/favicon.png">
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../program.css">
 </head>
 <!-- Every program page is this file with a different data-program id (see sites/programs.json). -->
 <body data-program="frostbiting" data-data="../../data.json">
 <header>
+<div class="wrap">
 <div class="row">
 <a class="brand" href="../../"><img src="../../assets/wfc-logo-white.png" alt="The WaterFront Center" width="708" height="200"></a>
-<nav aria-label="Pages"><a href="../../">Live conditions</a><a class="on" href="../../programs/">Programs</a></nav>
 </div>
-<a class="back" href="../">‹ All programs</a>
+<div class="hero">
+<div>
+<a class="eye" href="../">All programs</a>
 <h1 id="name">Frostbiting</h1>
 <div class="when" id="when"></div>
-<div class="upd"><span class="dot" id="dot"></span><span id="upd">Loading…</span></div>
 <!-- Sign-up link for this program. Change the address when you copy this page for another program. -->
-<a class="cta" href="https://fareharbor.com/embeds/book/thewaterfrontcenter/items/771948/calendar/?flow=no&amp;full-items=yes" target="_blank" rel="noopener">Sign up for frostbiting <span aria-hidden="true">›</span></a>
+<div class="acts"><a class="cta" href="https://fareharbor.com/embeds/book/thewaterfrontcenter/items/771948/calendar/?flow=no&amp;full-items=yes" target="_blank" rel="noopener">Sign up for frostbiting <span aria-hidden="true">›</span></a>
+<div class="upd"><span class="dot" id="dot"></span><span id="upd">Loading…</span></div></div>
+</div>
+<nav aria-label="Pages"><a href="../../">Live conditions</a><a class="on" href="../" aria-current="page">Programs</a></nav>
+</div>
+</div>
 </header>
-<main id="app"></main>
-<footer><span>Advisory forecast. It does not make the HALT/CLEAR call. Confirm lightning by eye and ear.</span><span>The WaterFront Center · West Harbor, Oyster Bay</span></footer>
+<main><div class="wrap" id="app"></div></main>
+<footer>
+<div class="wrap fg">
+<div><h2>West Harbor Weather</h2><p>Live wind, forecasts and weather status for West Harbor, Oyster Bay, from The WaterFront Center.</p></div>
+<div><h2>Data sources</h2><p>The WFC race dock weather station, Sagamore Yacht Club, the NOAA station at Kings Point, National Weather Service alerts, and forecast models through Open-Meteo.</p></div>
+<div><h2>The WaterFront Center</h2><p>1 West End Avenue<br>Oyster Bay, NY 11771<br><a href="https://www.thewaterfrontcenter.org/">thewaterfrontcenter.org</a></p></div>
+</div>
+<div class="wrap"><div class="legal" role="note" aria-label="Disclaimer">
+<p><b>Disclaimer.</b> This site is for general information only. Its weather readings, forecasts and open or closed status are automated and may be delayed, incomplete or wrong. They are provided &ldquo;as is&rdquo;, with no warranty of any kind, and are not a substitute for official National Weather Service forecasts and warnings or for your own judgment of the conditions. Conditions on the water can change quickly and without notice.</p>
+<p>Anyone who goes on the water does so at their own risk and is responsible for their own safety and for the safety of their vessel, crew and passengers. The WaterFront Center staff make every final decision about its programs and rentals and may delay, cancel or end any activity at any time, whatever this site shows. To the fullest extent permitted by law, The WaterFront Center accepts no liability for any loss, injury or damage arising from the use of, or reliance on, this site.</p>
+</div></div>
+<div class="wrap"><div class="marks"><img src="../../assets/wfc-logo-white.png" alt="The WaterFront Center" width="708" height="200" class="lg"><img src="../../assets/us-sailing-badges.png" alt="US Sailing Community Sailing Center, Accredited School and Accredited Keelboat School" width="652" height="200" class="bd"></div>
+<p class="copy">&copy; <span data-year>2026</span> The WaterFront Center. All rights reserved.</p></div>
+</footer>
 <script src="../program.js"></script>
 </body>
 </html>
