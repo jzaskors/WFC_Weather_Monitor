@@ -377,7 +377,9 @@ function airNow(s, d) {
   let i = 0;
   if (f && f.times) f.times.forEach((t, k) => { if (new Date(t).getTime() <= Date.now()) i = k; });
   const at = k => f && f[k] ? f[k][i] : null;
-  const m = fresh(s) && s.air_now && s.air_now.temp_f != null ? s.air_now.temp_f : null;
+  let m = fresh(s) && s.air_now && s.air_now.temp_f != null ? s.air_now.temp_f : null;
+  // A station reading far from the forecast is more likely a sensor in the sun or indoors than the weather.
+  if (m != null && at('temp_f') != null && Math.abs(m - at('temp_f')) > 15) m = null;
   return {at, temp: m != null ? m : at('temp_f'), measured: m != null};
 }
 
