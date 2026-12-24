@@ -9,8 +9,9 @@ It copies site/ into the output folder and writes data.json beside it:
 
   status    what this run of monitor.py read (status.json), cut down to the
             fields the page shows. Outside operating hours monitor.py writes
-            no status.json, so the last published reading is carried over
-            and marked as closed.
+            no status.json: the stations are read here instead, for display
+            only, and the activities are marked as closed. If no station
+            answers, the last published reading is carried over.
   forecast  the 72-hour consensus of the storm-briefing models (the same
             analysis briefing.py uses), plus temperature and rain chance.
   briefing  whether a storm briefing is on file, and the storm, if any, that
@@ -52,6 +53,30 @@ def staff_word(level) -> str:
     return "HALT" if level == "STOP" else "CLEAR"
 
 
+def clean_observation(ob: dict) -> dict:
+    return ({k: num(ob.get(k)) for k in ("wind_kn", "gust_kn", "dir_deg", "age_min")}
+            | {"dir_compass": text(ob.get("dir_compass"), 4), "offshore": bool(ob.get("offshore")),
+               "station": text(ob.get("station"), 60)})
+
+
+def clean_stations(rows) -> list:
+    """Each station's numbers and nothing else: the reason a station did not
+    answer can hold a request address, so it never reaches the page."""
+    out = []
+    for st in rows or []:
+        ok = bool(st.get("ok"))
+        out.append({
+            "label": text(st.get("label"), 60), "ok": ok, "weight": num(st.get("weight"), 2),
+            "harbor": bool(st.get("harbor")),
+            "wind_kn": num(st.get("wind_kn")) if ok else None,
+            "gust_kn": num(st.get("gust_kn")) if ok else None,
+            "dir_compass": text(st.get("dir_compass"), 4) if ok else None,
+            "age_min": num(st.get("age_min"), 0) if ok else None,
+            "air_temp_f": num(st.get("air_temp_f")) if ok else None,
+        })
+    return out
+
+
 def clean_status(s: dict) -> dict:
     """The fields the page shows, and nothing else."""
     mon = {a.get("id"): a for a in (s.get("monitor") or {}).get("activities") or []}
@@ -65,36 +90,25 @@ def clean_status(s: dict) -> dict:
             "id": text(aid, 40), "label": text(a.get("label"), 60),
             # The call staff were last told, in their two words.
             "word": staff_word(on_file),
-            "reasons": [text(r, 200) for r in (a.get("headline_reasons") or [])][:4]
+            # What was measured comes before what is forecast.
+            "reasons": [text(r, 200) for r in sorted(a.get("headline_reasons") or [],
+                                                     key=lambda r: "MEASURED" not in str(r))][:4]
             if on_file == "STOP" else [],
             "limits": {k: num(lim.get(k)) for k in
                        ("wind_halt", "gust_halt", "wind_resume", "gust_resume", "offshore_halt")},
         })
     ob = s.get("observation") or {}
     fc = s.get("forecast") or {}
-    stations = []
-    for st in s.get("stations") or []:
-        ok = bool(st.get("ok"))
-        stations.append({
-            "label": text(st.get("label"), 60), "ok": ok, "weight": num(st.get("weight"), 2),
-            "harbor": bool(st.get("harbor")),
-            "wind_kn": num(st.get("wind_kn")) if ok else None,
-            "gust_kn": num(st.get("gust_kn")) if ok else None,
-            "dir_compass": text(st.get("dir_compass"), 4) if ok else None,
-            "age_min": num(st.get("age_min"), 0) if ok else None,
-        })
     lt = s.get("lightning") or None
     return {
         "generated_at": text(s.get("generated_at"), 40),
         "in_operating_hours": bool(s.get("in_operating_hours")),
         "activities": acts,
-        "observation": {k: num(ob.get(k)) for k in ("wind_kn", "gust_kn", "dir_deg", "age_min")}
-        | {"dir_compass": text(ob.get("dir_compass"), 4), "offshore": bool(ob.get("offshore")),
-           "station": text(ob.get("station"), 60)},
+        "observation": clean_observation(ob),
         "forecast_now": {"source": text(fc.get("source"), 40), "wind_kn": num(fc.get("wind_kn")),
                          "gust_kn": num(fc.get("gust_kn")), "dir_compass": text(fc.get("dir_compass"), 4),
                          "agreement": text((fc.get("agreement") or {}).get("level"), 20)},
-        "stations": stations,
+        "stations": clean_stations(s.get("stations")),
         "lightning": {"distance_mi": num(lt.get("distance_mi")), "minutes_ago": num(lt.get("minutes_ago"), 0)}
         if isinstance(lt, dict) else None,
         "nws_alerts": [text(a if isinstance(a, str) else (a or {}).get("event"), 80)
@@ -123,8 +137,63 @@ def status_part(now: datetime) -> dict | None:
         print(f"site: status.json unreadable ({type(e).__name__})")
     prev = (last_published() or {}).get("status")
     if isinstance(prev, dict):
-        return prev | {"closed": True}
+        prev.pop("readings_live", None)
+        return prev | {"closed": True} | off_hours_readings(now)
     return None
+
+
+def off_hours_readings(now: datetime) -> dict:
+    """The stations as they read right now, for the hours the monitor does not
+    check (overnight), so the page's wind is never last evening's.
+
+    Display only. It reads the stations and nothing else: no call is made, no
+    alert is sent and state.json is not touched. Returns {} when no station
+    answers, and the page then keeps the last reading, marked as such."""
+    try:
+        import monitor
+        obs, skipped, readings = monitor.fetch_observation()
+        if obs is None:
+            return {}
+        ob = {"wind_kn": obs.wind_kn, "gust_kn": obs.gust_kn, "dir_deg": obs.dir_deg,
+              "age_min": obs.age_min, "dir_compass": monitor.compass(obs.dir_deg),
+              "station": obs.station,
+              "offshore": obs.dir_deg is not None and any(
+                  (obs.dir_deg - a["from"]) % 360 <= (a["to"] - a["from"]) % 360
+                  for a in offshore_arcs())}
+        nws = monitor.fetch_nws()
+        out = {"generated_at": now.isoformat(timespec="seconds"), "readings_live": True,
+               "observation": clean_observation(ob),
+               "stations": clean_stations(monitor.station_rows(readings, skipped)),
+               # Not read overnight, so last evening's are not carried over.
+               "lightning": None, "outlook": []}
+        if nws.get("ok"):
+            out["nws_alerts"] = [text(a, 80) for a in nws.get("names") or []][:6]
+        return out
+    except Exception as e:
+        print(f"site: off-hours readings unavailable ({type(e).__name__})")
+        return {}
+
+
+def offshore_arcs() -> list:
+    try:
+        raw = json.loads((ROOT / "sites" / "wfc.json").read_text())
+        return [{"from": float(a["from"]), "to": float(a["to"])} for a in raw.get("offshore_arcs") or []]
+    except Exception:
+        return []
+
+
+def now_extras(status: dict, cfg: dict) -> None:
+    """Two "right now" figures from the readings rather than the forecast:
+    air temperature at the best station that reports one, and the harbor wave
+    estimate worked from the measured wind. Display only."""
+    import briefing
+    best = max((st for st in status.get("stations") or [] if st.get("ok") and st.get("air_temp_f") is not None),
+               key=lambda st: st.get("weight") or 0, default=None)
+    status["air_now"] = {"temp_f": best["air_temp_f"], "station": best["label"]} if best else None
+    ob = status.get("observation") or {}
+    status["wave_now_ft"] = None
+    if ob.get("wind_kn") is not None and ob.get("dir_deg") is not None:
+        status["wave_now_ft"] = num(briefing.wave_ft(ob["wind_kn"], briefing.fetch_for(ob["dir_deg"], cfg["fetch_nm"])))
 
 
 def forecast_part(raw_site: dict, cfg: dict, now: datetime) -> tuple:
@@ -308,6 +377,11 @@ def main(argv: list) -> int:
         data["status"] = status_part(now)
     except Exception as e:
         print(f"site: status part failed ({type(e).__name__}: {e})")
+    try:
+        if data["status"]:
+            now_extras(data["status"], cfg)
+    except Exception as e:
+        print(f"site: now figures failed ({type(e).__name__})")
     try:
         data["forecast"], live = forecast_part(raw_site, cfg, now)
     except Exception as e:

@@ -101,6 +101,11 @@ jobs:
         if: always()
         continue-on-error: true
         timeout-minutes: 3
+        env:
+          # Outside operating hours the site reads the stations itself, for display only.
+          TEMPEST_TOKEN:   ${{ secrets.TEMPEST_TOKEN }}
+          TEMPEST_API_KEY: ${{ secrets.TEMPEST_API_KEY }}
+          WU_API_KEY:      ${{ secrets.WU_API_KEY }}
         run: python site_build.py _site
       - name: Package website
         if: always() && steps.sitebuild.outcome == 'success'

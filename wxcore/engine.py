@@ -53,6 +53,7 @@ class Observation:
     exposure_offset_kn: float = 0
     gust_monitored: bool = True    # False = station doesn't report live gust
     peak_gust_kn: Optional[float] = None
+    air_temp_f: Optional[float] = None    # shown on the website only; no rule reads it
 
 
 @dataclass

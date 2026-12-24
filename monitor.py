@@ -412,7 +412,7 @@ def _obs_tempest(src) -> Observation:
     return Observation(wind_kn=t["wind_kn"], gust_kn=t["gust_kn"], dir_deg=t["wind_dir_deg"],
                        station=src.label, age_min=max(age, 0),
                        exposure_offset_kn=src.exposure_offset_kn,
-                       gust_monitored=t["gust_monitored"])
+                       gust_monitored=t["gust_monitored"], air_temp_f=t.get("air_temp_f"))
 
 
 def _obs_wunderground(src) -> Observation:
@@ -433,7 +433,7 @@ def _obs_wunderground(src) -> Observation:
     return Observation(wind_kn=w["wind_kn"], gust_kn=w["gust_kn"], dir_deg=w["wind_dir_deg"],
                        station=src.label, age_min=max(age, 0),
                        exposure_offset_kn=src.exposure_offset_kn,
-                       gust_monitored=w["gust_monitored"])
+                       gust_monitored=w["gust_monitored"], air_temp_f=w.get("air_temp_f"))
 
 
 OBS_FETCHERS = {"weatherlink_embed": _obs_weatherlink_embed, "ndbc": _obs_ndbc,
@@ -605,7 +605,8 @@ def station_rows(readings: list, skipped: list) -> list:
                      "harbor": bool(src.params.get("harbor")), "wind_kn": r1(o.wind_kn),
                      "gust_kn": r1(o.gust_kn), "dir_deg": None if o.dir_deg is None else round(o.dir_deg),
                      "dir_compass": compass(o.dir_deg), "age_min": round(o.age_min),
-                     "exposure_offset_kn": o.exposure_offset_kn or 0})
+                     "exposure_offset_kn": o.exposure_offset_kn or 0,
+                     "air_temp_f": r1(o.air_temp_f)})
     for label, why, w, sid in skipped:
         rows.append({"id": sid, "label": label, "ok": False, "weight": w, "why": str(why)[:160]})
     return rows

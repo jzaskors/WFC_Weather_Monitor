@@ -44,6 +44,15 @@
 .chip.idle i{background:#8a9aa3}
 .chip.off{background:#fbeaf4;border-color:#ecc3dc;color:#8a0f57}.chip.off i{background:var(--mag)}
 
+/* right-now strip: the first thing on a phone, where the wind card sits below the first screen */
+.s-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:10px 8px 11px}
+.s-bar>div{text-align:center;padding:0 4px}
+.s-bar>div+div{border-left:1px solid var(--line)}
+.s-bar .k{font-size:11.5px;color:var(--mute);white-space:nowrap}
+.s-bar .v{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:30px;line-height:1.05;color:var(--navy);display:flex;align-items:baseline;justify-content:center;gap:3px;white-space:nowrap}
+.s-bar .v small{font-size:14px;font-weight:600}
+.s-bar .v svg{width:15px;height:15px;flex:none;align-self:center}
+
 /* now */
 .s-calls,.s-now,.s-st{container-type:inline-size}
 .s-now{display:flex;flex-direction:column}
@@ -170,6 +179,7 @@ a.prog:hover{background:var(--pale);border-color:#bcd3dd}
   .fig{height:300px}
 }
 @media(min-width:900px){
+  .s-bar{display:none}
   #app{grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;padding:20px 0 28px}
   #app>*{grid-column:1/-1}
   #app>.s-calls{grid-column:1/span 5;grid-row:1}
@@ -344,7 +354,7 @@ function callsPart(s, f, site) {
 <b>${s.closed ? 'CLOSED' : esc(PUB[a.word] || a.word)}</b>${t ? `<div class="tr${t.chg ? ' chg' : ''}">${ARROW[t.dir]}<span>${esc(t.text)}</span></div>` : ''}</div>`;
   }).join('');
   const why = s.closed ? [] : s.activities.filter(a => a.word === 'HALT' && a.reasons.length)
-    .map(a => `<li><b>${esc(a.label)}:</b> ${a.reasons.map(r => esc(r.split(' — MEASURED')[0])).join('; ')}</li>`);
+    .map(a => `<li><b>${esc(a.label)}:</b> ${a.reasons.slice(0, 3).map(r => esc(r.split(' — ')[0])).join('; ')}</li>`);
   const chips = [];
   if (s.closed) chips.push(chip('Outside operating hours', 'idle'));
   // Lightning is only mentioned when there is some: a recent strike nearby, or thunderstorms in the forecast.
@@ -359,24 +369,45 @@ function callsPart(s, f, site) {
 <div class="calls">${tiles}</div>${why.length ? `<ul class="why">${why.join('')}</ul>` : ''}<div class="chips">${chips.join('')}</div></section>`;
 }
 
-function nowPart(s, d) {
-  if (!s || !s.observation) return '';
-  const o = s.observation, f = d.forecast;
+// The reading is current unless the stations could not be read after closing time.
+const fresh = s => !s.closed || !!s.readings_live;
+// Air temperature right now: measured at a station when there is a fresh one, else this hour's forecast.
+function airNow(s, d) {
+  const f = d.forecast;
   let i = 0;
   if (f && f.times) f.times.forEach((t, k) => { if (new Date(t).getTime() <= Date.now()) i = k; });
   const at = k => f && f[k] ? f[k][i] : null;
-  const temp = at('temp_f'), wave = at('wave'), rain = at('rain_pct');
+  const m = fresh(s) && s.air_now && s.air_now.temp_f != null ? s.air_now.temp_f : null;
+  return {at, temp: m != null ? m : at('temp_f'), measured: m != null};
+}
+
+function barPart(s, d) {
+  if (!s || !s.observation) return '';
+  const o = s.observation, a = airNow(s, d);
+  const arrow = o.dir_deg == null ? '' : `<svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0 7 L5 -6 L0 -3 L-5 -6 Z" transform="rotate(${Math.round(o.dir_deg)})" fill="#004680"/></svg>`;
+  return `<section class="s-bar" aria-label="${fresh(s) ? 'Right now' : 'Last reading'} at the dock"><div><div class="k">${fresh(s) ? 'Wind now' : 'Last wind'}</div><div class="v n">${R(o.wind_kn)}<small>kn</small></div></div>
+<div><div class="k">Gusts</div><div class="v n">${R(o.gust_kn)}<small>kn</small></div></div>
+<div><div class="k">From</div><div class="v">${arrow}${esc(o.dir_compass || '–')}</div></div>
+<div><div class="k">Air</div><div class="v n">${R(a.temp)}<small>°F</small></div></div></section>`;
+}
+
+function nowPart(s, d) {
+  if (!s || !s.observation) return '';
+  const o = s.observation, f = d.forecast;
+  const a = airNow(s, d), at = a.at;
+  const temp = a.temp, rain = at('rain_pct');
+  const wave = fresh(s) && s.wave_now_ft != null ? s.wave_now_ft : at('wave');
   const ch = chill(temp, o.wind_kn);
   const water = d.water && d.water.temp_f;
   const today = f && (f.days || []).find(x => x.date === dayKey(new Date()));
   const sunset = today && localClock(today.sunset);
   const tiles = [
-    tile('Air', R(temp), '°F', ch != null && Math.round(ch) !== Math.round(temp) ? `feels ${R(ch)}°` : 'forecast', ch != null && ch <= 32 ? 'cold' : ''),
+    tile('Air', R(temp), '°F', (ch != null && Math.round(ch) !== Math.round(temp) ? `feels ${R(ch)}° · ` : '') + (a.measured ? 'measured' : 'forecast'), ch != null && ch <= 32 ? 'cold' : ''),
     tile('Water', R(water), '°F', d.water ? esc(d.water.source || '') : 'no reading', water != null && water <= 45 ? 'cold' : ''),
     tile('Harbor waves', wave == null ? '–' : wave.toFixed(1), ' ft', 'estimated'),
     tile('Rain chance', R(rain), '%', sunset ? `sunset ${esc(sunset)}` : 'this hour', '', sky(at('code'), at('snow_in')))
   ].join('');
-  return `<section class="s-now"><div class="sh"><h2>Wind at the dock ${s.closed ? '(last reading)' : 'now'}</h2><span class="m">${esc(o.station || '')}</span></div>
+  return `<section class="s-now"><div class="sh"><h2>Wind at the dock ${fresh(s) ? 'now' : '(last reading)'}</h2><span class="m">${esc(o.station || '')}</span></div>
 <div class="windwrap"><div class="windrow">
 <div class="stat"><div class="k">Gusts</div><div class="v n">${R(o.gust_kn)}</div><div class="s">knots</div></div>
 ${dialSvg(o, d.site.offshore_arcs)}
@@ -394,7 +425,8 @@ function stPart(s) {
 <div class="bar"><i style="width:${Math.round(x.weight / tot * 100)}%"></i></div>
 <span class="ag n m">${R(x.age_min)} min ago</span></div>`).join('');
   const down = s.stations.filter(x => !x.ok).map(x => esc(x.label));
-  const trend = s.outlook.filter(l => /^(Wind|Pressure):/.test(l)).map(l => { const k = l.indexOf(':'); return `<div><b>${esc(l.slice(0, k))}</b> ${esc(l.slice(k + 1).trim())}</div>`; }).join('');
+  // Trend lines come from the monitor's own checks, so there are none to show after closing time.
+  const trend = s.closed ? '' : (s.outlook || []).filter(l => /^(Wind|Pressure):/.test(l)).map(l => { const k = l.indexOf(':'); return `<div><b>${esc(l.slice(0, k))}</b> ${esc(l.slice(k + 1).trim())}</div>`; }).join('');
   return `<section class="s-st"><div class="sh"><h2>Stations</h2><span class="m">wind / gusts, knots</span></div>
 ${trend ? `<div class="trends">${trend}</div>` : ''}<div class="stlist">${rows}</div>
 <p class="m foot">The bar shows how much each station counts toward the dock reading.${down.length ? ` Not reporting now: ${down.join(', ')}.` : ''}</p></section>`;
@@ -645,15 +677,15 @@ function progsPart(progs) {
 function render(d) {
   const s = d.status, gen = s && s.generated_at ? new Date(s.generated_at) : null;
   const age = gen ? (Date.now() - gen) / 60000 : null;
-  const stale = !gen || s.closed || age > 25;
+  const stale = !gen || !fresh(s) || age > 25;
   document.getElementById('dot').className = 'dot' + (stale ? ' stale' : '');
   document.getElementById('upd').textContent = !gen ? 'No reading yet'
-    : s.closed ? `Closed. Last reading ${dayName(gen)}, ${clock(gen)}`
+    : !fresh(s) ? `Closed. Last reading ${dayName(gen)}, ${clock(gen)}`
     : `Updated ${clock(gen)} · ${dayName(gen)}${age > 25 ? ` · ${Math.round(age)} min ago` : ''}`;
   const now = nowPart(s, d), hours = hoursPart(d.forecast, s, d.site);
   const bottom = briefPart(d.briefing, d.site) + progsPart(d.programs);
   app.className = (hours ? '' : 'nofc ') + (now ? '' : 'nostat');
-  app.innerHTML = callsPart(s, d.forecast, d.site) + now + linesPart(s) + hours + stPart(s) + daysPart(d.forecast, s, d.site) + (bottom ? `<div class="bottom">${bottom}</div>` : '');
+  app.innerHTML = barPart(s, d) + callsPart(s, d.forecast, d.site) + now + linesPart(s) + hours + stPart(s) + daysPart(d.forecast, s, d.site) + (bottom ? `<div class="bottom">${bottom}</div>` : '');
   LOADED = true;
   bindChart();
 }
