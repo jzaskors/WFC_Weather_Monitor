@@ -20,13 +20,13 @@
     "nws_tries": 0
   },
   "headsup": {
-    "paddle": 1798035633.468383,
+    "paddle": 1798286439.52279,
     "sail": 1798208430.50237
   },
   "headsup_on": true,
   "activities": {
     "paddle": {
-      "level": "GO",
+      "level": "CAUTION",
       "below_runs": 0,
       "below_peak": "GO"
     },
