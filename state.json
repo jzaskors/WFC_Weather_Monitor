@@ -6,17 +6,20 @@
     "try_slot": null,
     "tries": 0,
     "sent": {
-      "start": "2026-12-28T02:00-05:00",
+      "start": "2026-12-28T03:00-05:00",
       "end": "2026-12-28T23:00-05:00",
       "peak": 25,
       "gust": 47,
       "level": 2,
-      "updates": 1,
-      "nws_rank": 0,
-      "daybefore": false,
+      "updates": 2,
+      "nws_rank": 1,
+      "daybefore": true,
       "cur_start": "2026-12-28T03:00-05:00"
     },
-    "nws_ack": [],
+    "nws_ack": [
+      "KOKX.HW.A.0003",
+      "KOKX.SR.A.0006"
+    ],
     "nws_tries": 0
   },
   "headsup": {
