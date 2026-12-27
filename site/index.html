@@ -138,6 +138,23 @@ table.hrs{max-width:560px}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .foot{margin:12px 0 0}
 
+/* tides */
+.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile .v.tm{font-size:28px}
+.tile .v svg{width:18px;height:18px;vertical-align:-1px;margin-left:4px}
+.tfig{position:relative;height:230px;margin-top:12px}
+.tfig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;outline:0;font-family:Inter,system-ui,sans-serif}
+.tfig svg:focus-visible{outline:2px solid var(--gust);outline-offset:2px;border-radius:6px}
+.tfig svg text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.tdays{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px}
+.tday{border:1px solid var(--line);border-radius:12px;padding:10px 14px 8px}
+.tday b{display:block;font-size:15px;margin-bottom:4px}
+.te{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
+.te .ty{font-size:12px;font-weight:600;color:var(--mute)}
+.te .ft{font-weight:600}
+.te.past{color:#8a9aa3}.te.past .ty{color:#8a9aa3}
+.te.next{font-weight:600}.te.next .ty{color:var(--gust)}
+
 /* storm watch, wind limits, programs */
 .brief{border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
 .brief svg{width:28px;height:28px;flex:none;margin-top:1px}
@@ -175,7 +192,8 @@ a.prog:hover{background:var(--pale);border-color:#bcd3dd}
   .dial{width:216px;height:216px}
   .stat .v{font-size:48px}
   .windrow{gap:14px}
-  .days{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .days,.tdays{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tfig{height:270px}
   .fig{height:300px}
 }
 @media(min-width:900px){
@@ -634,6 +652,160 @@ ${sp ? `${sp}<div class="sparkx"><span>${hr(day[0][0])}</span><span>${hr(new Dat
 <p class="m foot">Charts show gusts over sustained wind, with the Kayak and SUP limit (gusts ${R(pg)} kn) dashed. Middle of ${f.models.length} forecast models.${failed} Waves are estimated from wind.</p></section>`;
 }
 
+// ---- Tides: NOAA's predicted highs and lows, joined by the standard cosine curve ----
+let TD = null, THOVER = null;
+const tideRo = new ResizeObserver(() => drawTide());
+// Height at a moment, between the high and low on either side of it. null outside the predictions.
+function tideAt(ev, ms) {
+  for (let i = 0; i < ev.length - 1; i++) {
+    const a = ev[i], b = ev[i + 1];
+    if (ms >= a.ms && ms <= b.ms) return (a.ft + b.ft) / 2 + (a.ft - b.ft) / 2 * Math.cos(Math.PI * (ms - a.ms) / (b.ms - a.ms));
+  }
+  return null;
+}
+const ftTxt = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+const span = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h ${m % 60} min`; };
+const TARROW = up => `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="${up ? 'M7 12V2M3 6l4-4 4 4' : 'M7 2v10M3 8l4 4 4-4'}" fill="none" stroke="#1565a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function tidePart(t, f) {
+  TD = null;
+  if (!t || !t.events || t.events.length < 3 || !t.days || t.days.length < 3) return '';
+  const ev = t.events.map(e => ({ms: new Date(e.t).getTime(), ft: e.ft, hi: e.type === 'H'})).filter(e => !isNaN(e.ms) && e.ft != null);
+  const days = t.days.map(x => new Date(x).getTime());
+  const now = Date.now(), cur = tideAt(ev, now);
+  const nxt = ev.filter(e => e.ms > now), nh = nxt.find(e => e.hi), nl = nxt.find(e => !e.hi);
+  if (cur == null || !nxt.length) return '';
+  const rising = nxt[0].hi;
+  // night shading from the forecast's sunrise and sunset (local clock times), when there is one
+  const sun = days.slice(0, 2).map((d0, k) => {
+    const dd = f && (f.days || []).find(x => x.date === dayKey(new Date(d0 + 12 * 3600e3)));
+    const mins = v => { const m = /T(\d\d):(\d\d)/.exec(v || ''); return m ? (+m[1] * 60 + +m[2]) * 60000 : null; };
+    return dd && mins(dd.sunrise) != null && mins(dd.sunset) != null ? [d0 + mins(dd.sunrise), d0 + mins(dd.sunset)] : null;
+  });
+  TD = {ev, days, sun};
+  const tl = (k, e) => e ? `<div class="tile"><div class="k">${k}</div><div class="v tm n">${esc(clock(new Date(e.ms)))}</div><div class="s"><span class="n">${ftTxt(e.ft)} ft</span> <span class="n">${span(e.ms - now)}</span></div></div>` : '';
+  const tiles = `<div class="tile"><div class="k">Now</div><div class="v n">${ftTxt(cur)}<small> ft</small>${TARROW(rising)}</div><div class="s">${rising ? 'rising' : 'falling'}</div></div>` + tl('Next high', nh) + tl('Next low', nl);
+  const lists = days.slice(0, 3).map((d0, k) => {
+    const rows = ev.filter(e => e.ms >= d0 && e.ms < (days[k + 1] ?? d0 + 864e5)).map(e =>
+      `<div class="te${e.ms < now ? ' past' : e === nxt[0] ? ' next' : ''}"><span class="ty">${e.hi ? 'High' : 'Low'}</span><span class="n">${esc(clock(new Date(e.ms)))}</span><span class="ft n">${ftTxt(e.ft)} ft</span></div>`).join('');
+    return rows ? `<div class="tday"><b>${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : esc(fmtT(new Date(d0 + 12 * 3600e3), {weekday: 'long'}))} <span class="m">${esc(fmtT(new Date(d0 + 12 * 3600e3), {month: 'short', day: 'numeric'}))}</span></b>${rows}</div>` : '';
+  }).join('');
+  const say = `Tide is ${ftTxt(cur)} feet and ${rising ? 'rising' : 'falling'}.${nh ? ` Next high ${clock(new Date(nh.ms))}, ${ftTxt(nh.ft)} feet.` : ''}${nl ? ` Next low ${clock(new Date(nl.ms))}, ${ftTxt(nl.ft)} feet.` : ''}`;
+  return `<section class="s-tide"><div class="sh"><h2>Tides</h2><span class="m">${esc(t.label)} · NOAA prediction</span></div>
+<div class="tiles t3">${tiles}</div>
+<div class="tfig" id="tfig"><svg id="tx" tabindex="0" role="img" aria-label="Chart of the predicted tide for today and tomorrow. ${esc(say)} The same times are listed below."></svg><div class="tip" id="ttip" hidden></div></div>
+<div class="tdays">${lists}</div>
+<p class="m foot">Predicted tide. Strong wind and storms can push the real water level above or below it. Heights are in feet above mean lower low water (MLLW), NOAA station ${esc(t.station)}. Shaded hours are night.</p></section>`;
+}
+
+function drawTide() {
+  const svg = document.getElementById('tx'), tip = document.getElementById('ttip');
+  if (!svg || !TD) return;
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H) return;
+  const {ev, days, sun} = TD, t0 = days[0], t1 = days[2];
+  const m = {l: 30, r: 12, t: 24, b: 26}, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const inWin = ev.filter(e => e.ms >= t0 - 8 * 3600e3 && e.ms <= t1 + 8 * 3600e3);
+  const lo = Math.min(0, ...inWin.map(e => e.ft)), hi = Math.max(...inWin.map(e => e.ft));
+  // room above the highs and below the lows for their labels
+  const pad = (hi - lo) * 34 / Math.max(60, ph - 68), y0 = lo - pad, y1 = hi + pad;
+  const x = ms => m.l + pw * (ms - t0) / (t1 - t0), y = v => m.t + ph * (1 - (v - y0) / (y1 - y0));
+  const f1 = v => v.toFixed(1);
+  let o = '';
+  // night
+  const night = (a, b) => { a = Math.max(a, t0); b = Math.min(b, t1); if (b > a) o += `<rect x="${f1(x(a))}" y="${m.t}" width="${f1(x(b) - x(a))}" height="${ph}" fill="#0b1f2a" fill-opacity=".05"/>`; };
+  if (sun[0]) night(t0, sun[0][0]);
+  if (sun[0] && sun[1]) night(sun[0][1], sun[1][0]);
+  if (sun[1]) night(sun[1][1], t1);
+  // grid: every 2 ft, the zero line a little stronger
+  const step = hi - lo > 6 ? 2 : 1;
+  for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) {
+    o += `<line x1="${m.l}" x2="${W - m.r}" y1="${f1(y(v))}" y2="${f1(y(v))}" stroke="${v === 0 ? '#9fb3bd' : '#e3ecf0'}" stroke-width="1"/>`;
+    o += `<text x="${m.l - 7}" y="${f1(y(v) + 4)}" font-size="11" text-anchor="end" fill="#4a5d68">${v}</text>`;
+  }
+  o += `<text x="${m.l - 7}" y="${m.t - 10}" font-size="11" text-anchor="end" fill="#4a5d68">ft</text>`;
+  // days
+  o += `<line x1="${f1(x(days[1]))}" x2="${f1(x(days[1]))}" y1="${m.t - 14}" y2="${H - m.b}" stroke="#9fb3bd" stroke-width="1"/>`;
+  [0, 1].forEach(k => { o += `<text x="${f1(x(days[k]) + 6)}" y="${m.t - 10}" font-size="12" font-weight="600" fill="#0b1f2a">${k ? 'Tomorrow' : 'Today'}</text>`; });
+  // hours along the bottom
+  const every = pw / 8 >= 34 ? 6 : 12;
+  for (let h = 0; h <= 48; h += every) {
+    const ms = t0 + (t1 - t0) * h / 48, lab = h % 24 === 0 ? '12a' : h % 24 === 12 ? '12p' : (h % 12) + (h % 24 < 12 ? 'a' : 'p');
+    o += `<line x1="${f1(x(ms))}" x2="${f1(x(ms))}" y1="${H - m.b}" y2="${H - m.b + 4}" stroke="#9fb3bd"/>`;
+    if (h < 48) o += `<text x="${f1(x(ms))}" y="${H - 8}" font-size="11" text-anchor="${h ? 'middle' : 'start'}" fill="#4a5d68">${lab}</text>`;
+  }
+  // the curve
+  const pts = [];
+  for (let k = 0; k <= 192; k++) { const ms = t0 + (t1 - t0) * k / 192, v = tideAt(ev, ms); if (v != null) pts.push([x(ms), y(v)]); }
+  if (pts.length > 1) {
+    const d = pts.map(p => `${f1(p[0])},${f1(p[1])}`).join(' L');
+    o += `<path d="M${f1(pts[0][0])},${H - m.b} L${d} L${f1(pts[pts.length - 1][0])},${H - m.b} Z" fill="#5aa7d6" fill-opacity=".28"/><path d="M${d}" fill="none" stroke="#1565a0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+  // now, or the moment under the pointer
+  const mark = (ms, live) => {
+    const v = tideAt(ev, ms);
+    if (v == null || ms < t0 || ms > t1) return null;
+    o += `<line x1="${f1(x(ms))}" x2="${f1(x(ms))}" y1="${m.t}" y2="${H - m.b}" stroke="${live ? '#071d49' : '#4a5d68'}" stroke-width="${live ? 1.5 : 1}"/>`;
+    o += `<circle cx="${f1(x(ms))}" cy="${f1(y(v))}" r="5" fill="${live ? '#071d49' : '#1565a0'}" stroke="#fff" stroke-width="2"/>`;
+    return v;
+  };
+  const now = Date.now();
+  if (mark(now, true) != null && THOVER == null) {
+    const right = x(now) < W - m.r - 40;
+    o += `<text x="${f1(x(now) + (right ? 7 : -7))}" y="${H - m.b - 7}" font-size="11" font-weight="600" text-anchor="${right ? 'start' : 'end'}" fill="#071d49">Now</text>`;
+  }
+  // highs and lows, each with its time and height
+  const short = pw / 8 < 62;
+  ev.filter(e => e.ms >= t0 && e.ms <= t1).forEach(e => {
+    const cx = x(e.ms), cy = y(e.ft), tx = Math.min(Math.max(cx, m.l + (short ? 16 : 26)), W - m.r - (short ? 16 : 26));
+    const tm = short ? clock(new Date(e.ms)).replace(' AM', 'a').replace(' PM', 'p') : clock(new Date(e.ms));
+    o += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="4" fill="#1565a0" stroke="#fff" stroke-width="2"/>`;
+    o += `<text x="${f1(tx)}" y="${f1(e.hi ? cy - 23 : cy + 19)}" font-size="12" font-weight="600" text-anchor="middle" fill="#0b1f2a">${esc(tm)}</text>`;
+    o += `<text x="${f1(tx)}" y="${f1(e.hi ? cy - 10 : cy + 32)}" font-size="11" text-anchor="middle" fill="#4a5d68">${ftTxt(e.ft)} ft</text>`;
+  });
+  if (THOVER != null) {
+    const v = mark(THOVER, false);
+    if (v != null) {
+      tip.textContent = '';
+      const d = new Date(THOVER), hd = document.createElement('b');
+      hd.textContent = `${THOVER < days[1] ? 'Today' : 'Tomorrow'} ${clock(d)}`; tip.append(hd);
+      const r = document.createElement('div'), a = document.createElement('span'), b = document.createElement('span');
+      const after = ev.find(e => e.ms > THOVER);
+      a.textContent = after && after.hi ? 'Rising' : 'Falling'; b.textContent = `${ftTxt(v)} ft`; r.append(a, b); tip.append(r);
+      tip.hidden = false;
+      tip.style.left = Math.round(x(THOVER) > m.l + pw / 2 ? x(THOVER) - 156 - 12 : x(THOVER) + 12) + 'px';
+      tip.style.top = m.t + 'px';
+    }
+  } else if (tip) tip.hidden = true;
+  svg.innerHTML = o;
+}
+
+function bindTide() {
+  tideRo.disconnect();
+  const fig = document.getElementById('tfig'), svg = document.getElementById('tx');
+  if (!fig || !svg || !TD) return;
+  const step = 10 * 60000, t0 = TD.days[0], t1 = TD.days[2];
+  const at = e => {
+    const r = svg.getBoundingClientRect(), pw = r.width - 30 - 12;
+    const ms = t0 + Math.max(0, Math.min(1, (e.clientX - r.left - 30) / pw)) * (t1 - t0);
+    THOVER = Math.round(ms / step) * step; drawTide();
+  };
+  svg.addEventListener('pointermove', at);
+  svg.addEventListener('pointerdown', at);
+  svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { THOVER = null; drawTide(); } });
+  svg.addEventListener('blur', () => { THOVER = null; drawTide(); });
+  svg.addEventListener('keydown', e => {
+    const cur = THOVER == null ? Math.round(Date.now() / step) * step : THOVER;
+    if (e.key === 'ArrowRight') THOVER = Math.min(t1, cur + 3 * step);
+    else if (e.key === 'ArrowLeft') THOVER = Math.max(t0, cur - 3 * step);
+    else if (e.key === 'Escape') THOVER = null;
+    else return;
+    e.preventDefault(); drawTide();
+  });
+  tideRo.observe(fig);
+  drawTide();
+}
+
 function briefPart(b, site) {
   if (!b) return '';
   const live = b.live, cfg = site.briefing || {};
@@ -687,9 +859,10 @@ function render(d) {
   const now = nowPart(s, d), hours = hoursPart(d.forecast, s, d.site);
   const bottom = briefPart(d.briefing, d.site) + progsPart(d.programs);
   app.className = (hours ? '' : 'nofc ') + (now ? '' : 'nostat');
-  app.innerHTML = barPart(s, d) + callsPart(s, d.forecast, d.site) + now + linesPart(s) + hours + stPart(s) + daysPart(d.forecast, s, d.site) + (bottom ? `<div class="bottom">${bottom}</div>` : '');
+  app.innerHTML = barPart(s, d) + callsPart(s, d.forecast, d.site) + now + linesPart(s) + hours + stPart(s) + daysPart(d.forecast, s, d.site) + tidePart(d.tides, d.forecast) + (bottom ? `<div class="bottom">${bottom}</div>` : '');
   LOADED = true;
   bindChart();
+  bindTide();
 }
 
 async function load() {

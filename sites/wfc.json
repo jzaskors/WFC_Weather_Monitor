@@ -26,6 +26,12 @@
   "clear_confirm_runs": 3,
   "health_alert_after_runs": 3,
 
+  "tides": {
+    "note": "Website only: predicted high and low tides from NOAA, drawn near the bottom of the home page. Nothing here is read by the monitor and it never affects a HALT or CLEAR call. station is a NOAA tide-prediction station id (tidesandcurrents.noaa.gov).",
+    "station": "8516201",
+    "label": "Oyster Bay Harbor"
+  },
+
   "offshore_arcs": [
     { "from": 150, "to": 240, "note": "North-facing launch: S/SW winds push craft out of the harbor" }
   ],
