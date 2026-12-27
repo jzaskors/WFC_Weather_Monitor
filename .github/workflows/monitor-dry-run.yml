@@ -25,3 +25,16 @@ jobs:
       - name: Show the status snapshot
         if: always()
         run: cat status.json || echo "no status.json was written"
+      - name: Tide probe (side branch only)
+        if: always()
+        run: |
+          curl -s -m 20 "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516201.json" | head -c 1200; echo
+          python - <<'PY'
+          import json
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          import site_build
+          raw = json.load(open("sites/wfc.json"))
+          t = site_build.tides_part(raw, datetime.now(ZoneInfo(raw["timezone"])))
+          print("TIDES_JSON", json.dumps(t))
+          PY

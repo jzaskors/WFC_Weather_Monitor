@@ -321,6 +321,59 @@ def water_part() -> dict | None:
     return None
 
 
+NOAA_TIDES = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
+
+
+def parse_tides(payload: dict, tz) -> list:
+    """NOAA's predicted highs and lows as [{"t": ISO time, "ft": height, "type": "H" or "L"}, ...],
+    in time order. Heights are feet above MLLW; NOAA gives times in local time."""
+    out = []
+    for p in (payload or {}).get("predictions") or []:
+        try:
+            t = datetime.strptime(p["t"], "%Y-%m-%d %H:%M").replace(tzinfo=tz)
+            kind = str(p.get("type") or "").upper()[:1]
+            if kind in ("H", "L"):
+                out.append({"t": t.isoformat(timespec="minutes"), "ft": round(float(p["v"]), 1), "type": kind})
+        except (KeyError, TypeError, ValueError):
+            continue
+    return sorted(out, key=lambda e: e["t"])
+
+
+def tides_part(raw_site: dict, now: datetime) -> dict | None:
+    """Predicted tides for the page: yesterday through three days ahead, so the
+    curve can be drawn through "now". Display only; no call reads it."""
+    import requests
+    cfg = raw_site.get("tides") or {}
+    station = str(cfg.get("station") or "").strip()
+    if not station:
+        return None
+    day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    events = []
+    try:
+        r = requests.get(NOAA_TIDES, timeout=15, params={
+            "product": "predictions", "application": "harbor_weather_page", "station": station,
+            "begin_date": (day - timedelta(days=1)).strftime("%Y%m%d"),
+            "end_date": (day + timedelta(days=3)).strftime("%Y%m%d"),
+            "datum": "MLLW", "time_zone": "lst_ldt", "units": "english", "interval": "hilo", "format": "json"})
+        events = parse_tides(r.json(), now.tzinfo)
+        if not events:
+            print(f"site: NOAA gave no tide predictions for station {station} (HTTP {r.status_code})")
+    except Exception as e:
+        print(f"site: tide predictions unavailable ({type(e).__name__})")
+    if not events:
+        # Predictions do not change, so the last published set is as good while it still covers tomorrow.
+        prev = (last_published() or {}).get("tides") or {}
+        ev = prev.get("events") or []
+        if prev.get("station") == station and ev and str(ev[-1].get("t")) > (now + timedelta(hours=30)).isoformat():
+            events = ev
+            print("site: tide predictions carried over from the last published page")
+    if not events:
+        return None
+    return {"station": station, "label": text(cfg.get("label"), 60) or "NOAA station " + station, "datum": "MLLW",
+            "days": [(day + timedelta(days=k)).isoformat(timespec="minutes") for k in range(4)],
+            "events": events}
+
+
 def briefing_on_file() -> dict | None:
     try:
         b = json.loads(STATE_FILE.read_text()).get("briefing") or {}
@@ -372,7 +425,7 @@ def main(argv: list) -> int:
                      "briefing": {"gust_kn": cfg.get("gust_kn"), "min_hours": cfg.get("min_hours"),
                                   "agree": cfg.get("gust_agree_count"), "check_hours": cfg.get("check_hours"),
                                   "wave_flag_ft": cfg.get("wave_flag_ft")}},
-            "status": None, "forecast": None, "briefing": None, "programs": [], "water": None}
+            "status": None, "forecast": None, "briefing": None, "programs": [], "water": None, "tides": None}
     try:
         data["status"] = status_part(now)
     except Exception as e:
@@ -394,6 +447,10 @@ def main(argv: list) -> int:
         log_programs(data)
     except Exception as e:
         print(f"site: programs part failed ({type(e).__name__}: {e})")
+    try:
+        data["tides"] = tides_part(raw_site, now)
+    except Exception as e:
+        print(f"site: tides part failed ({type(e).__name__})")
     (out / "data.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
     print(f"site: wrote {out / 'data.json'} ({(out / 'data.json').stat().st_size} bytes)")
     return 0
