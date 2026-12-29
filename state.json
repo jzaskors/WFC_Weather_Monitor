@@ -21,17 +21,17 @@
   },
   "headsup": {
     "paddle": 1798315831.428851,
-    "sail": 1798208430.50237
+    "sail": 1798545641.490394
   },
   "headsup_on": true,
   "activities": {
     "paddle": {
-      "level": "GO",
+      "level": "STOP",
       "below_runs": 0,
       "below_peak": "GO"
     },
     "sail": {
-      "level": "GO",
+      "level": "CAUTION",
       "below_runs": 0,
       "below_peak": "GO"
     }
