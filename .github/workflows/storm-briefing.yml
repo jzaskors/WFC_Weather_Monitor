@@ -46,6 +46,8 @@ jobs:
           EMAIL_FROM:      ${{ secrets.EMAIL_FROM }}
           EMAIL_TO:        ${{ secrets.EMAIL_TO }}
           BRIEFING_TO:     ${{ inputs.to || (inputs.manager_only && secrets.MANAGER_TO) || secrets.BRIEFING_TO }}
+          # While recipients.manager_only is on in the site file, emails go to this list only
+          MANAGER_TO:      ${{ secrets.MANAGER_TO }}
           TEMPEST_TOKEN:   ${{ secrets.TEMPEST_TOKEN }}
           EMAIL_FROM_NAME: ${{ secrets.EMAIL_FROM_NAME }}
           EMAIL_REPLY_TO:  ${{ secrets.EMAIL_REPLY_TO }}

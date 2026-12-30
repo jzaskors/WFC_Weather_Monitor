@@ -20,7 +20,18 @@ name_in_from, frm = parseaddr(os.environ.get("EMAIL_FROM") or user)
 frm = frm or user
 display = (os.environ.get("EMAIL_FROM_NAME") or name_in_from or DEFAULT_FROM_NAME).strip()
 reply_to = (os.environ.get("EMAIL_REPLY_TO") or "").strip()
-to = [x.strip() for x in os.environ["EMAIL_TO"].split(",") if x.strip()]
+# Off season: with "recipients": {"manager_only": true} in the site file this
+# test goes to the manager list only, like every other email (see monitor.py).
+import json
+from pathlib import Path
+try:
+    _site = json.loads((Path(__file__).resolve().parent / "sites" / "wfc.json").read_text())
+except Exception:
+    _site = {}
+manager_only = (_site.get("recipients") or {}).get("manager_only") is True
+to = [x.strip() for x in os.environ.get("MANAGER_TO" if manager_only else "EMAIL_TO", "").split(",") if x.strip()]
+if not to:
+    raise SystemExit("No address to send to: " + ("MANAGER_TO" if manager_only else "EMAIL_TO") + " is not set in this step.")
 
 msg = MIMEText("WFC weather monitor — test email. The relay is working.\n\n"
                f"Sender shown as: {display} <{frm}>\n"
@@ -41,4 +52,5 @@ else:
 with server:
     server.login(user, pw)
     server.sendmail(frm, to, msg.as_string())
-print(f"Sent to {', '.join(to)} from {display} <{frm}>. Check your inbox (and spam).")
+print(f"Sent to {len(to)} address(es)" + (" (manager list only; staff list paused)" if manager_only else "")
+      + ". Check your inbox (and spam).")

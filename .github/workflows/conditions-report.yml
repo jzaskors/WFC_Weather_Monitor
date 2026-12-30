@@ -30,6 +30,8 @@ jobs:
           SMTP_PASS:       ${{ secrets.SMTP_PASS }}
           EMAIL_FROM:      ${{ secrets.EMAIL_FROM }}
           EMAIL_TO:        ${{ inputs.to || secrets.EMAIL_TO }}
+          # While recipients.manager_only is on in the site file, emails go to this list only
+          MANAGER_TO:      ${{ secrets.MANAGER_TO }}
           EMAIL_FROM_NAME: ${{ secrets.EMAIL_FROM_NAME }}
           EMAIL_REPLY_TO:  ${{ secrets.EMAIL_REPLY_TO }}
           TEMPEST_TOKEN:   ${{ secrets.TEMPEST_TOKEN }}

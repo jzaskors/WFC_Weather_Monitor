@@ -16,6 +16,8 @@ It runs on GitHub Actions every 10 minutes. There is no server to look after.
 | **CLEAR** | Staff (`EMAIL_TO`) | Every reading has been back under the resume line for 3 runs in a row (about 30 minutes) |
 | **Manager heads-up** | Manager only (`MANAGER_TO`) | The wind climbs to within reach of a HALT line. At most once every 2 hours per activity. Staff are told nothing |
 | **Storm briefing** | Briefing list (`BRIEFING_TO`) | A significant storm is forecast. About once a month |
+
+**Off season (since Dec 30 2026): every email goes to the manager only.** With `"recipients": {"manager_only": true}` in the site file, HALT, CLEAR, storm briefings, monitor-health notices and test emails all go to the `MANAGER_TO` list and to nobody else. The staff and briefing lists stay in their secrets and are used again as soon as the switch is set to `false`. Texts are not affected.
 | **Conditions report** | Whoever you choose | Only when you run it by hand |
 
 Staff only ever see two words: **HALT** and **CLEAR**. There is no "caution" for staff.

@@ -746,6 +746,26 @@ def _recipients(var):
     return [x.strip() for x in os.environ.get(var, "").split(",") if x.strip()]
 
 
+# Off season (Jonathan, Dec 30 2026): "recipients": {"manager_only": true} in the
+# site file sends every email to the manager list (the MANAGER_TO secret) and to
+# nobody else. The staff and briefing lists stay in their secrets, untouched,
+# and are used again as soon as the switch is turned off. Texts are not affected.
+MANAGER_ONLY = (RAW_SITE.get("recipients") or {}).get("manager_only") is True
+
+
+def email_recipients() -> list:
+    """Who an email goes to: the list in EMAIL_TO, or only the manager list
+    while the manager_only switch is on. With the switch on and no MANAGER_TO
+    in this step, nobody: the staff list is paused, so it is not a fallback."""
+    if not MANAGER_ONLY:
+        return _recipients("EMAIL_TO")
+    to = _recipients("MANAGER_TO")
+    if not to:
+        log("!!! recipients.manager_only is on but MANAGER_TO is not set in this step. "
+            "Email not sent: the staff list is paused.")
+    return to
+
+
 def send_sms(body):
     """True sent, False failed, None not configured."""
     sid, token, frm = (os.environ.get(k) for k in ("TWILIO_SID", "TWILIO_TOKEN", "TWILIO_FROM"))
@@ -834,10 +854,11 @@ def send_email(subject, text_body, html_body=None, image_png=None):
     frm = frm or user
     display = (os.environ.get("EMAIL_FROM_NAME") or name_in_from or DEFAULT_FROM_NAME).strip()
     reply_to = (os.environ.get("EMAIL_REPLY_TO") or "").strip()
-    to = _recipients("EMAIL_TO")
+    to = email_recipients()
     if not (host and user and pw and to):
         log("Email not configured, skipping.")
         return None
+    log(f"Email going to {len(to)} address(es)" + (": the manager list only (staff list paused)." if MANAGER_ONLY else "."))
 
     if html_body:
         html_body = place_image(html_body, host_image(image_png) if image_png else None)
